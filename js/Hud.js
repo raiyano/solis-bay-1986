@@ -34,6 +34,13 @@ export class Hud {
     g.fillStyle = '#8bc98a'; g.fillRect(X(CITY.oceanDriveX + 12), Z(-290), (CITY.promenadeEnd - CITY.oceanDriveX - 12) / S, 580 / S);
     g.fillStyle = '#3a3846';
     for (const r of CITY.roads) { g.fillRect(X(r) - 4, Z(-288), 8, 576 / S); g.fillRect(X(-288), Z(r) - 4, (CITY.oceanDriveX + 8 + 288) / S, 8); }
+    // Palmetto Heights (north): land, avenues, landmarks
+    g.fillStyle = '#e9ddc9'; g.fillRect(X(-300), Z(288), 558 / S, 312 / S); g.fillStyle = '#f2dcb0'; g.fillRect(X(CITY.promenadeEnd), Z(288), 16 / S, 312 / S);
+    g.fillStyle = '#a9cf8c'; for (const [x0, z0, w, d] of [[-227, 413, 54, 54], [-227, 493, 54, 54]]) g.fillRect(X(x0), Z(z0), w / S, d / S);
+    g.fillStyle = '#3a3846'; for (const r of CITY.roads) g.fillRect(X(r) - 4, Z(240), 8, 328 / S);
+    for (const z of [320, 400, 480, 560]) g.fillRect(X(-288), Z(z) - 4, (CITY.oceanDriveX + 8 + 288) / S, 8);
+    g.fillStyle = '#d8d4cc'; g.beginPath(); g.arc(X(40), Z(520), 26 / S, 0, 7); g.fill(); g.fillStyle = '#7fc883'; g.beginPath(); g.arc(X(40), Z(520), 15 / S, 0, 7); g.fill();
+    g.fillStyle = '#5a5965'; g.fillRect(X(-147), Z(333), 54 / S, 54 / S);
     // West Solis: fields, roads, airport, army base
     const Wd = CITY.west; g.fillStyle = '#a7c486'; g.fillRect(X(-760), Z(-290), 460 / S, 580 / S);
     g.fillStyle = '#3a3846'; for (const z of Wd.roadsZ) g.fillRect(X(Wd.roadX), Z(z) - 4, (-240 - Wd.roadX) / S, 8); g.fillRect(X(Wd.roadX) - 4, Z(-262), 8, 524 / S);

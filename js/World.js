@@ -16,6 +16,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Lensflare, LensflareElement } from 'three/addons/objects/Lensflare.js';
+import { buildNorth, NORTH } from './North.js';
 
 export const CITY = {
   roads: [-240, -160, -80, 0, 80, 160, 240], // road centre lines, both axes
@@ -25,7 +26,8 @@ export const CITY = {
   oceanDriveX: 240,    // the beachfront boulevard
   promenadeEnd: 258,   // grass + palms between Ocean Drive and the sand
   waterY: -0.35,
-  bounds: { minX: -752, maxX: 273, minZ: -276, maxZ: 276 }, // drivable area
+  bounds: { minX: -752, maxX: 273, minZ: -276, maxZ: 596 }, // drivable area (north edge is Palmetto Heights)
+  roadsZ: [-240, -160, -80, 0, 80, 160, 240, 320, 400, 480, 560], // east-west avenues, downtown + Palmetto Heights
   // West Solis: airport (north), farmland + warehouses (middle), Fort Calloway army base (south)
   west: { x0: -760, x1: -300, roadX: -640, roadsZ: [-160, 0, 160],
           runway: { x0: -720, x1: -330, z: 262, w: 30 }, apron: { x0: -640, x1: -350, z0: 176, z1: 240 },
@@ -42,10 +44,10 @@ export function makeRng(seed) {
   };
 }
 
-const PASTELS = ['#f6b3c8', '#9fe3d6', '#ffe1a6', '#c9b6f2', '#a6d8f2', '#fff1dc', '#ffc4a3', '#b8f0c0', '#f9cfe0'];
+export const PASTELS = ['#f6b3c8', '#9fe3d6', '#ffe1a6', '#c9b6f2', '#a6d8f2', '#fff1dc', '#ffc4a3', '#b8f0c0', '#f9cfe0'];
 const ACCENTS = ['#25b5b0', '#ff5c9a', '#ffb347', '#6a7bff', '#36d6c4'];
-const NEON = { pink: new THREE.Color('#ff3fb4'), cyan: new THREE.Color('#2ff3ff'), amber: new THREE.Color('#ffb02e'), lime: new THREE.Color('#9dff4a') };
-const NEON_KEYS = Object.keys(NEON);
+export const NEON = { pink: new THREE.Color('#ff3fb4'), cyan: new THREE.Color('#2ff3ff'), amber: new THREE.Color('#ffb02e'), lime: new THREE.Color('#9dff4a') };
+export const NEON_KEYS = Object.keys(NEON);
 
 // -----------------------------------------------------------------------------
 // Static colliders: AABBs (buildings) and circles (palms, poles).
@@ -141,7 +143,7 @@ export class RoadGraph {
 // -----------------------------------------------------------------------------
 // Geometry batch: collects coloured pieces, merges into one mesh (one draw).
 // -----------------------------------------------------------------------------
-class Batch {
+export class Batch {
   // worldUV: replace UVs with planar world-space UVs (so detail textures tile evenly)
   constructor(worldUV = 0) { this.parts = []; this.worldUV = worldUV; }
   add(geo, matrix, color) {
@@ -170,7 +172,7 @@ class Batch {
   }
 }
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(1, 1, 1), _p = new THREE.Vector3();
-function mat(x, y, z, ry = 0, rx = 0, rz = 0) { _e.set(rx, ry, rz); _q.setFromEuler(_e); _p.set(x, y, z); return new THREE.Matrix4().compose(_p, _q, _s); }
+export function mat(x, y, z, ry = 0, rx = 0, rz = 0) { _e.set(rx, ry, rz); _q.setFromEuler(_e); _p.set(x, y, z); return new THREE.Matrix4().compose(_p, _q, _s); }
 
 // Canvas helpers -----------------------------------------------------------------
 function canvasTex(w, h, draw) {
@@ -373,7 +375,6 @@ export class World {
     land.position.set(-21, -1, 0); land.receiveShadow = true; this.scene.add(land);
     // Seawall rim (N, S, W)
     const wall = new Batch(), wc = '#efe6d8';
-    wall.add(new THREE.BoxGeometry(558, 1.2, 1.2), mat(-21, 0.6, 289.4), wc);
     wall.add(new THREE.BoxGeometry(558, 1.2, 1.2), mat(-21, 0.6, -289.4), wc);
     // the seawall continues around West Solis instead of closing the city off
     wall.add(new THREE.BoxGeometry(460, 1.2, 1.2), mat(-530, 0.6, 289.4), wc); wall.add(new THREE.BoxGeometry(460, 1.2, 1.2), mat(-530, 0.6, -289.4), wc);
@@ -589,6 +590,7 @@ export class World {
         }
       }
     }
+    buildNorth(this, B, W, N);
     const { base, emis } = this._windowTextures();
     this.buildingMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: TEX.stucco(), bumpMap: TEX.stuccoBump(), bumpScale: 0.8, roughness: 0.82, metalness: 0.0 });
     const bm = B.build(this.buildingMat); bm.castShadow = bm.receiveShadow = true; this.scene.add(bm);

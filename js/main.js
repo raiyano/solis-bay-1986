@@ -92,8 +92,8 @@ const GradeShader = {
     }`,
 };
 
-const MAPCX = -235, MAPK = 900 / 1070;
-const DISTRICT_LABELS = [['Solis Bay Intl', -520, 250], ['Fort Calloway', -540, -232], ['West Solis', -480, 20], ['Ocean Drive', 243, 120], ['Starlight Strip', 165, -40], ['Downtown Solis', 20, 40], ['Pequeña Havana', -170, 0], ['Port Solano', -200, -230], ['Coral Heights', -200, 230], ['Palmwave', 40, 200], ['Harbor Row', 40, -200]];
+const MAPCX = -235, MAPCZ = 155, MAPK = 900 / 1100;
+const DISTRICT_LABELS = [['Palmetto Heights', -20, 450], ['Solis Bay Intl', -520, 250], ['Fort Calloway', -540, -232], ['West Solis', -480, 20], ['Ocean Drive', 243, 120], ['Starlight Strip', 165, -40], ['Downtown Solis', 20, 40], ['Pequeña Havana', -170, 0], ['Port Solano', -200, -230], ['Coral Heights', -200, 230], ['Palmwave', 40, 200], ['Harbor Row', 40, -200]];
 const CAR_NAMES = { sports: 'Zenith GT', muscle: 'Barracuda 440', sedan: 'Cruiser Deluxe', police: 'SBPD Interceptor', vice: 'Vice Unit', taxi: 'Coral Cab', van: 'Surfline van', pickup: 'Gator pickup', cabrio: 'Riviera convertible', tank: 'M-86 Bulldog tank', plane: 'Skylark 172', heli: 'Kestrel H-2', boat: 'Riptide 38', moto: 'Vortex 750' };
 const NULL_INPUT = { down: () => false, hit: () => false, axis: () => 0, rmb: false, fire: false, firePressed: false, wheel: 0, mouseDX: 0, mouseDY: 0 };
 const DEFAULTS = { audioV: 2, sens: 1, invertY: false, aimAssist: true, volume: 0.55, music: 0.6, fx: 0.55, voice: true, subtitles: true, quality: 'high', weather: 'auto', vhs: false };
@@ -433,7 +433,7 @@ class Game {
     mc.addEventListener('mousedown', (e) => {
       const r = mc.getBoundingClientRect(), cx = (e.clientX - r.left) / r.width * 900, cy = (e.clientY - r.top) / r.height * 900;
       if (e.button === 2) { this.waypoint = null; this.route = null; this.sfx.click(500, 0.05); }
-      else { this.waypoint = { x: MAPCX + (450 - cx) / MAPK, z: (450 - cy) / MAPK }; this.routeT = 0; this.sfx.chime(660, 0, 0.04, 0.3); }
+      else { this.waypoint = { x: MAPCX + (450 - cx) / MAPK, z: MAPCZ + (450 - cy) / MAPK }; this.routeT = 0; this.sfx.chime(660, 0, 0.04, 0.3); }
       this._drawFullMap();
     });
     mc.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -498,9 +498,9 @@ class Game {
   }
   _drawFullMap() {
     const c = $('mapcanvas'), g = c.getContext('2d'), P = this.player, focus = P.vehicle ? P.vehicle.pos : P.pos;
-    const k = MAPK, M = (x, z) => [450 - (x - MAPCX) * k, 450 - z * k]; // same orientation as the minimap's default (+z up)
+    const k = MAPK, M = (x, z) => [450 - (x - MAPCX) * k, 450 - (z - MAPCZ) * k]; // same orientation as the minimap's default (+z up)
     g.save(); g.fillStyle = '#1b6f8a'; g.fillRect(0, 0, 900, 900); g.translate(450, 450); g.rotate(Math.PI);
-    g.imageSmoothingEnabled = true; g.drawImage(this.hud.base, 500 + MAPCX / 2 - 267.5, 500 - 267.5, 535, 535, -450, -450, 900, 900); g.restore();
+    g.imageSmoothingEnabled = true; g.drawImage(this.hud.base, 500 + MAPCX / 2 - 275, 500 + MAPCZ / 2 - 275, 550, 550, -450, -450, 900, 900); g.restore();
     g.font = "26px 'Yellowtail', cursive"; g.textAlign = 'center'; g.fillStyle = 'rgba(40,20,60,0.55)';
     for (const [name, x, z] of DISTRICT_LABELS) { const [X, Y] = M(x, z); g.fillText(name, X, Y); }
     if (this.route) { g.strokeStyle = this.routeColor; g.lineWidth = 6; g.lineJoin = 'round'; g.beginPath(); this.route.forEach((q, i) => { const [X, Y] = M(q.x, q.z); i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.stroke(); }
@@ -625,6 +625,7 @@ class Game {
     if (x < -300) { const b = CITY.west.base; return z > 170 ? 'Solis Bay International' : (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) ? 'Fort Calloway' : 'West Solis'; }
     if (x > CITY.promenadeEnd) return 'Solis Beach';
     if (x > 200) return 'Ocean Drive';
+    if (z > 285) return 'Palmetto Heights';
     if (x > 120) return 'Starlight Strip';
     if (x < -100 && z < -140) return 'Port Solano';
     if (x < -100 && z > 140) return 'Coral Heights';
@@ -909,6 +910,8 @@ class Game {
     if (m.id === 'in_exit') return this.interiors.exit();
     if (m.id === 'in_bed') return this._sleep();
     if (m.id === 'in_vault') return this.interiors.lootVault();
+    if (m.id === 'in_act_shop_threads') return this.openShop('threads');
+    if (m.id.startsWith('in_act_')) return this.interiors.act(m.id.slice(7));
     if (m.id.startsWith('cart_')) return this.life.buyCart(+m.id.slice(5));
     if (m.id === 'evt_help') return this.life.helpDriver();
     if (m.id === 'in_wardrobe') return this.openInventory('outfits');

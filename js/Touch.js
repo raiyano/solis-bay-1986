@@ -67,6 +67,7 @@ body.touchui #wanted{right:calc(env(safe-area-inset-right,0px) + 14px)}
 @media (max-height:500px){body.touchui #mapwrap{transform:scale(.48)}}
 body.touchui #speedo,body.touchui #speedo.show{right:auto;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);transform:translateX(-50%) scale(.7);transform-origin:50% 100%}
 body.touchui #speedo:not(.show){opacity:0}
+body.touchui #radio:not(.show){opacity:0;pointer-events:none}
 body.touchui #radio{top:calc(env(safe-area-inset-top,0px) + 58px)}
 @media (orientation:landscape){body.touchui.lefty #mapwrap{left:auto;right:calc(env(safe-area-inset-right,0px) + 14px);transform-origin:100% 100%}}
 /* ---- portrait phones ---- */

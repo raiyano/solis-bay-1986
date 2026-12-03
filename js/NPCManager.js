@@ -136,17 +136,18 @@ export class NPCManager {
   }
 
   // ---- sidewalk corner graph for pedestrians ---------------------------------
-  _corner(i, j, sx, sz) { return { i, j, sx, sz, x: CITY.roads[i] + sx * O, z: CITY.roads[j] + sz * O }; }
+  _corner(i, j, sx, sz) { return { i, j, sx, sz, x: CITY.roads[i] + sx * O, z: CITY.roadsZ[j] + sz * O }; }
   _nearestCorner(x, z) {
-    const R = CITY.roads; let bi = 0, bj = 0;
-    R.forEach((r, k) => { if (Math.abs(r - x) < Math.abs(R[bi] - x)) bi = k; if (Math.abs(r - z) < Math.abs(R[bj] - z)) bj = k; });
-    return this._corner(bi, bj, x > R[bi] ? 1 : -1, z > R[bj] ? 1 : -1);
+    const R = CITY.roads, RZ = CITY.roadsZ; let bi = 0, bj = 0;
+    R.forEach((r, k) => { if (Math.abs(r - x) < Math.abs(R[bi] - x)) bi = k; });
+    RZ.forEach((r, k) => { if (Math.abs(r - z) < Math.abs(RZ[bj] - z)) bj = k; });
+    return this._corner(bi, bj, x > R[bi] ? 1 : -1, z > RZ[bj] ? 1 : -1);
   }
   _nextCorner(c) {
-    const n = CITY.roads.length, opts = [];
+    const n = CITY.roads.length, nz = CITY.roadsZ.length, opts = [];
     const along1 = c.sx > 0 ? [c.i + 1, -1] : [c.i - 1, 1], along2 = c.sz > 0 ? [c.j + 1, -1] : [c.j - 1, 1];
     if (along1[0] >= 0 && along1[0] < n) opts.push(this._corner(along1[0], c.j, along1[1], c.sz), this._corner(along1[0], c.j, along1[1], c.sz));
-    if (along2[0] >= 0 && along2[0] < n) opts.push(this._corner(c.i, along2[0], c.sx, along2[1]), this._corner(c.i, along2[0], c.sx, along2[1]));
+    if (along2[0] >= 0 && along2[0] < nz) opts.push(this._corner(c.i, along2[0], c.sx, along2[1]), this._corner(c.i, along2[0], c.sx, along2[1]));
     opts.push(this._corner(c.i, c.j, -c.sx, c.sz), this._corner(c.i, c.j, c.sx, -c.sz)); // crosswalks
     return opts[Math.floor(Math.random() * opts.length)];
   }
@@ -160,7 +161,7 @@ export class NPCManager {
     if (this._spawnT <= 0 && peds.length < this.pedTarget) {
       this._spawnT = peds.length < this.pedTarget * 0.6 ? 0.08 : 0.4; const a = Math.random() * Math.PI * 2, r = 45 + Math.random() * 70;
       const c = this._nearestCorner(P.x + Math.cos(a) * r, P.z + Math.sin(a) * r);
-      if (Math.hypot(c.x - P.x, c.z - P.z) > 35 && Math.abs(c.x) < 260 && Math.abs(c.z) < 260) { const n = this.spawnPed(c.x + (Math.random() - 0.5) * 2, c.z + (Math.random() - 0.5) * 2); n.node = c; n.target = this._nextCorner(c); }
+      if (Math.hypot(c.x - P.x, c.z - P.z) > 35 && Math.abs(c.x) < 260 && c.z > -260 && c.z < 575) { const n = this.spawnPed(c.x + (Math.random() - 0.5) * 2, c.z + (Math.random() - 0.5) * 2); n.node = c; n.target = this._nextCorner(c); }
     }
     for (const n of this.list.slice()) {
       const d = Math.hypot(n.pos.x - P.x, n.pos.z - P.z);
