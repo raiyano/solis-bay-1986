@@ -17,6 +17,10 @@ Everything is drawn in code: no downloaded models, textures or music. Voices use
 - **Shops, inventory and more:** an inventory with armour and outfits, a car dealer, a garage, side jobs, a phone, a map with a GPS waypoint, and a radio.
 - **Weather and time:** a day and night cycle, rain and storms, and a photo mode.
 
+## Play on your phone
+
+Open the live site in Safari or Chrome. On Android (and iPad) the game goes fullscreen when you press play, and Chrome offers to install it as an app. On iPhone, Safari can't hide its bars for a web page, so tap Share, then Add to Home Screen, and launch from the new icon for a true fullscreen app. Portrait and landscape both work. Pause, Touch controls has button size, look speed, a left-handed layout, push-to-sprint, tilt steering and vibration.
+
 ## Controls
 
 ### Keyboard and mouse

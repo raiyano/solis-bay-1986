@@ -23,7 +23,7 @@
 // Mission scripts can also listen to `game.on(type, fn)`: crime,
 // enterVehicle, exitVehicle, stars, busted, wasted, evaded.
 // =============================================================================
-import { TouchControls, IS_TOUCH } from './Touch.js';
+import { TouchControls, IS_TOUCH, enterFullscreen, mobileStartTip } from './Touch.js';
 import { CityLife } from './CityLife.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -132,7 +132,8 @@ class Game {
     this.world = new World(this.scene, renderer);
     this.fx = new Effects(this.scene);
     this.input = new Input(canvas);
-    if (IS_TOUCH) this.touch = new TouchControls(this.input);
+    if (IS_TOUCH) this.touch = new TouchControls(this.input, this);
+    this.resScale = 1; this._perf = { t: 0, n: 0, cool: 4 };
     this.rig = new CameraRig(this.camera, this.world);
     this.hud = new Hud();
     this.audio = new AudioEngine();
@@ -196,6 +197,18 @@ class Game {
     this.slowT = 0; this.hurtT = 0; this.grayT = 0; this.wastedT = 0; this.bustedT = 0; this.pagerQ = []; this.pagerT = 0; this.lastHour = Math.floor(this.world.hour);
     this.input.onLockChange = (locked) => { if (!locked && this.started && !this.menu && !this._ignoreUnlock && !this.photo.active && !$('choice').classList.contains('show')) this.openPause(); this._ignoreUnlock = false; };
     addEventListener('resize', () => this.resize());
+    // phones: rotation, the iOS toolbar sliding in/out, and the app going to the background
+    addEventListener('orientationchange', () => setTimeout(() => this.resize(), 300));
+    window.visualViewport?.addEventListener('resize', () => this.resize());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { if (this.started) { this.save(); if (!this.menu && !this.photo?.active && !$('choice').classList.contains('show')) this.openPause(); } this.audio.ctx?.suspend?.(); }
+      else this.audio.ctx?.resume?.();
+    });
+    if (IS_TOUCH) {
+      mobileStartTip();
+      // press play → go fullscreen where the browser allows it (Android, iPad, desktop)
+      $('start').addEventListener('click', (e) => { if (e.target.closest('button') && !e.target.closest('#mobileTip')) enterFullscreen(); }, true);
+    }
     this._bindUI();
     this.applySettings();
     this.resize();
@@ -223,7 +236,8 @@ class Game {
     this.voice.enabled = s.voice; this.voice.subtitles = s.subtitles; if (!s.subtitles) $('subs').classList.remove('show');
     this.audio.setVolumes(s.volume, s.music, s.fx);
     this.voice.volume = Math.min(1, s.volume * 1.25);
-    this.renderer.setPixelRatio(q === 'low' ? Math.min(devicePixelRatio, 1) * 0.8 : q === 'medium' ? Math.min(devicePixelRatio, 1.5) : q === 'high' ? Math.min(devicePixelRatio, 2) : Math.min(devicePixelRatio * 1.25, 2.5));
+    this.basePR = q === 'low' ? Math.min(devicePixelRatio, IS_TOUCH ? 1.25 : 1) * 0.8 : q === 'medium' ? Math.min(devicePixelRatio, 1.5) : q === 'high' ? Math.min(devicePixelRatio, 2) : Math.min(devicePixelRatio * 1.25, 2.5);
+    this.renderer.setPixelRatio(this.basePR * (this.resScale || 1));
     if (this.gtao) this.gtao.enabled = q === 'high' || q === 'ultra';
     const sm = q === 'ultra' ? 4096 : q === 'low' ? 1024 : 2048, sh = this.world.sun.shadow;
     if (sh.mapSize.x !== sm) { sh.mapSize.set(sm, sm); sh.map?.dispose(); sh.map = null; }
@@ -232,7 +246,7 @@ class Game {
     if (!document.body.classList.contains('cinema') && !this.photo?.active) this.post.vhs.enabled = s.vhs;
     this.resize();
   }
-  saveSettings() { store.set(SET_KEY, this.settings); this.applySettings(); }
+  saveSettings() { store.set(SET_KEY, this.settings); this.resScale = 1; this.applySettings(); }
 
   // ---- progress + saving ----------------------------------------------------
   _freshProgress() { return { cash: 200, rep: 0, done: new Set(), unlocked: new Set(), fronts: new Set(), tapes: new Set(), flags: {}, cars: [] }; }
@@ -305,9 +319,11 @@ class Game {
     if (mode === 'story') this.story.refresh();
     this.post.vhs.enabled = this.settings.vhs; this.rig.snap = true;
     document.body.classList.add('playing');
-    this.input.requestLock();
+    if (!IS_TOUCH) this.input.requestLock();
+    this._dailyBonus();
+    if (IS_TOUCH) this.hint('touch', 'PAGER: Left thumb moves (push to the edge to sprint), right thumb looks. Tap the yellow prompt or USE to interact. Tap the minimap for GPS.');
     this.hint('start', mode === 'story'
-      ? 'PAGER: Pink markers start missions (E). M opens the map (click for GPS). C is your phone: jobs, contacts, cabs.'
+      ? (IS_TOUCH ? 'PAGER: Pink markers start missions. MAP sets GPS, PHONE has jobs, contacts and cabs. Controls change when you get in a car.' : 'PAGER: Pink markers start missions (E). M opens the map (click for GPS). C is your phone: jobs, contacts, cabs.')
       : 'PAGER: Shops: Armería Ocho (guns), Bodega Reyes (health, armour), Benny\'s (drive in). Green $ markers are businesses for sale.');
   }
 
@@ -402,6 +418,7 @@ class Game {
     bind('setSens', 'sens', 'range'); bind('setInvert', 'invertY', 'check'); bind('setAssist', 'aimAssist', 'check');
     bind('setVol', 'volume', 'range'); bind('setMusic', 'music', 'range'); bind('setFx', 'fx', 'range'); bind('setVoice', 'voice', 'check'); bind('setSubs', 'subtitles', 'check');
     bind('setQuality', 'quality', 'select'); bind('setWeather', 'weather', 'select'); bind('setVhs', 'vhs', 'check');
+    if (this.touch) { const set = document.querySelector('#pause .set'); set.insertAdjacentHTML('beforeend', this.touch.settingsHTML()); this.touch.bindSettings(); const ls = document.querySelector('label[for=setSens]'); if (ls) ls.textContent = 'Camera sensitivity'; }
     $('resume').addEventListener('click', () => this.closePanels());
     $('toTitle').addEventListener('click', () => { this.save(); location.reload(); });
     $('shopClose').addEventListener('click', () => this.closePanels());
@@ -720,6 +737,8 @@ class Game {
 
   resize() {
     const w = innerWidth, h = innerHeight;
+    // portrait screens: widen the view so the street isn't a keyhole
+    if (this.rig) this.rig.baseFov = w < h ? Math.min(84, 60 + (h / w - 1) * 30) : 60;
     this.renderer.setSize(w, h); this.composer.setPixelRatio?.(this.renderer.getPixelRatio()); this.composer.setSize(w, h);
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
     this.grade.uniforms.uRes.value.set(w, h);
@@ -737,7 +756,7 @@ class Game {
   loop() {
     requestAnimationFrame(() => this.loop());
     const raw = Math.min(0.05, this.clock.getDelta()), I = this.input;
-    I.poll(raw);
+    I.poll(raw); this.touch?.frame(); this._autoRes(raw);
     if (!this.started) { this._intro(raw); I.endFrame(); return; }
     if (I.hit('KeyP') && !this.menu) { this.photo.toggle(); if (!this.photo.active) this.post.vhs.enabled = this.settings.vhs; }
     if (this.photo.active) {
@@ -951,6 +970,28 @@ class Game {
     this.fx.update(dt);
     this.post.vhs.enabled = true;
     this._render(dt);
+  }
+
+  // Dynamic resolution: if the frame rate sags, render fewer pixels; if there is
+  // headroom, go back up. Keeps phones smooth without touching the quality menu.
+  _autoRes(dt) {
+    const p = this._perf; if (!this.started || this.menu || document.hidden) { p.t = 0; p.n = 0; return; }
+    p.t += dt; p.n++; if (p.t < 2) return;
+    const fps = p.n / p.t; p.t = 0; p.n = 0; if (p.cool > 0) { p.cool--; return; }
+    let s = this.resScale;
+    if (fps < 27 && s > 0.55) s = Math.max(0.55, s * 0.85);
+    else if (fps > 52 && s < 1) s = Math.min(1, s * 1.1);
+    if (s !== this.resScale) { this.resScale = s; this.renderer.setPixelRatio(this.basePR * s); this.resize(); p.cool = 1; }
+  }
+
+  // Daily bonus: come back each day for a bigger payout (7-day streak).
+  _dailyBonus() {
+    const today = new Date().toDateString(), d = store.get('solisbay.daily') || {};
+    if (d.last === today) return;
+    const yest = new Date(Date.now() - 864e5).toDateString();
+    const streak = d.last === yest ? Math.min(7, (d.streak || 0) + 1) : 1, pay = 250 * streak;
+    store.set('solisbay.daily', { last: today, streak });
+    setTimeout(() => { this.addCash(pay); this.hud.toast(`Daily bonus: +$${pay.toLocaleString()} · day ${streak} streak${streak < 7 ? ' (come back tomorrow for more)' : ' (max)'}`, 4); this.save(); }, 4500);
   }
 
   _render(dt) {

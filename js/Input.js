@@ -31,6 +31,8 @@ export class Input {
   axis(neg, pos) {
     let v = (this.keys.has(pos) ? 1 : 0) - (this.keys.has(neg) ? 1 : 0);
     if (this.gp) { if (neg === 'KeyA') v += this.gp.lx; if (neg === 'KeyS') v -= this.gp.ly; }
+    // touch: analog stick, or tilt steering while in a vehicle
+    if (neg === 'KeyA') v += this.tiltX != null ? this.tiltX : (this.tx || 0); if (neg === 'KeyS' && !this.keys.has('KeyW') && !this.keys.has('KeyS')) v += this.ty || 0;
     return Math.max(-1, Math.min(1, v));
   }
   // Poll the first connected gamepad once per frame.

@@ -79,7 +79,7 @@ export class PlayerController {
     const mx = input.axis('KeyA', 'KeyD'), mz = input.axis('KeyS', 'KeyW');
     let dx = f.x * mz + r.x * mx, dz = f.z * mz + r.z * mx; const L = Math.hypot(dx, dz);
     this.aiming = input.rmb || input.gpAim;
-    this.sprinting = (input.down('ShiftLeft') || input.down('ShiftRight') || input.gpSprint) && !this.aiming;
+    this.sprinting = (input.down('ShiftLeft') || input.down('ShiftRight') || input.gpSprint || input.tSprint) && !this.aiming;
     let spd = this.aiming ? 3.4 : this.sprinting ? 9 : 5.2;
     if (this.chute === 'open') { spd = 9; this.aiming = false; this.sprinting = false; }
     if (L > 1) { dx /= L; dz /= L; }
@@ -129,8 +129,8 @@ export class PlayerController {
   }
   _driving(dt, input) {
     const v = this.vehicle, c = v.control;
-    c.throttle = Math.max(input.down('KeyW') || input.down('ArrowUp') ? 1 : 0, input.gpThrottle || 0);
-    c.brake = Math.max(input.down('KeyS') || input.down('ArrowDown') ? 1 : 0, input.gpBrake || 0);
+    c.throttle = Math.max(input.down('KeyW') || input.down('ArrowUp') ? 1 : 0, input.gpThrottle || 0, input.tThrottle || 0);
+    c.brake = Math.max(input.down('KeyS') || input.down('ArrowDown') ? 1 : 0, input.gpBrake || 0, input.tBrake || 0);
     c.steer = Math.max(-1, Math.min(1, input.axis('KeyA', 'KeyD')));
     c.handbrake = input.down('Space') || !!input.gpHandbrake;
     c.nitro = input.down('ShiftLeft') || input.down('ShiftRight') || !!input.gpNitro;
