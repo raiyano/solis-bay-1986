@@ -16,6 +16,8 @@
 // =============================================================================
 import * as THREE from 'three';
 import { CITY } from './World.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeByMaterial } from './Perf.js';
 
 export const TUNING = {
   sports: {
@@ -84,6 +86,15 @@ const glowTex = (() => {
 export const beamMat = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xfff0d0, polygonOffset: true, polygonOffsetFactor: -4 });
 
 export function buildCarModel(kind, color, stripe) {
+  const m = _buildCarModel(kind, color, stripe);
+  const keep = Object.values(m).filter(x => x && x.isObject3D);
+  try { mergeByMaterial(m.body, keep); if (m.body !== m.root) mergeByMaterial(m.root, keep); } catch (e) { /* keep unmerged */ }
+  return m;
+}
+const wheelMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.35 });
+function tint(geo, hex) { const c = new THREE.Color(hex), n = geo.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo; }
+const WHEEL_GEO = mergeGeometries([tint(new THREE.CylinderGeometry(0.36, 0.36, 0.3, 16).rotateZ(Math.PI / 2).toNonIndexed(), '#151515'), tint(new THREE.CylinderGeometry(0.22, 0.22, 0.32, 8).rotateZ(Math.PI / 2).toNonIndexed(), '#cfcfd6')]);
+function _buildCarModel(kind, color, stripe) {
   if (kind === 'tank') return buildTankModel(color);
   if (kind === 'plane') return buildPlaneModel(color, stripe);
   if (kind === 'heli') return buildHeliModel(color, stripe);
@@ -113,8 +124,7 @@ export function buildCarModel(kind, color, stripe) {
   for (const [sx, sz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
     const pivot = new THREE.Group(); pivot.position.set(sx * (P.width / 2 - 0.08), 0.36, sz * P.wheelZ);
     const spin = new THREE.Group(); pivot.add(spin);
-    const tyre = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.3, 16).rotateZ(Math.PI / 2), tyreMat); spin.add(tyre);
-    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.32, 8).rotateZ(Math.PI / 2), rimMat); spin.add(rim);
+    spin.add(new THREE.Mesh(WHEEL_GEO, wheelMat));
     root.add(pivot); wheels.push({ pivot, spin, front: sz > 0, sx });
   }
   // police light bar / vice-squad dash light

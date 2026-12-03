@@ -104,7 +104,7 @@ export class NPCManager {
   raycast(o, d, maxT) {
     let best = null, bt = maxT;
     for (const n of this.list) {
-      if (n.dead || !n.rig.root.visible || n.kind === 'contact') continue;
+      if (n.dead || n._culled || !(n.rig.root.visible || n.kind === 'ped') || n.kind === 'contact') continue;
       const s = n.rig.root.scale.y, cx = n.pos.x - o.x, cz = n.pos.z - o.z;
       // head
       const hy = n.pos.y + 1.76 * s - o.y, tc = cx * d.x + hy * d.y + cz * d.z;
@@ -156,9 +156,9 @@ export class NPCManager {
     // keep the streets populated around the player
     this._spawnT -= dt;
     const peds = this.list.filter(n => n.kind === 'ped'), hr = this.world.hour;
-    this.pedTarget = hr >= 1 && hr < 5 ? 9 : this.world.rain > 0.5 ? 13 : 20;
+    this.pedTarget = hr >= 1 && hr < 5 ? 14 : this.world.rain > 0.5 ? 22 : hr >= 17 && hr < 23 ? 40 : 34;
     if (this._spawnT <= 0 && peds.length < this.pedTarget) {
-      this._spawnT = 0.4; const a = Math.random() * Math.PI * 2, r = 45 + Math.random() * 70;
+      this._spawnT = peds.length < this.pedTarget * 0.6 ? 0.08 : 0.4; const a = Math.random() * Math.PI * 2, r = 45 + Math.random() * 70;
       const c = this._nearestCorner(P.x + Math.cos(a) * r, P.z + Math.sin(a) * r);
       if (Math.hypot(c.x - P.x, c.z - P.z) > 35 && Math.abs(c.x) < 260 && Math.abs(c.z) < 260) { const n = this.spawnPed(c.x + (Math.random() - 0.5) * 2, c.z + (Math.random() - 0.5) * 2); n.node = c; n.target = this._nextCorner(c); }
     }
@@ -166,8 +166,10 @@ export class NPCManager {
       const d = Math.hypot(n.pos.x - P.x, n.pos.z - P.z);
       if ((n.kind === 'ped' && d > 160) || (n.dead && n.deadT > 30) || (n.kind === 'cop' && !n.guard && ctx.wanted.stars === 0 && (d > 70 || n.dead)) || (n.guard && d > 260)) { this.remove(n); continue; }
       n.t += dt; n.hitT = Math.max(0, (n.hitT || 0) - dt);
-      n.rig.root.visible = d < 120;
-      if (n.dead) { n.deadT += dt; } else if (n.kind === 'ped') this._ped(n, dt, ctx); else if (n.kind === 'contact') this._contact(n, dt, ctx); else this._fighter(n, dt, ctx, d);
+      n._culled = d >= 120; n.rig.root.visible = !n._culled && (!g.perf || g.perf.near(d, n));
+      if (n.kind === 'ped' && !n.dead && d > 70) { n._acc = (n._acc || 0) + dt; if (n._acc < 0.1) continue; }
+      const sdt = n._acc ? Math.min(0.15, n._acc) : dt; n._acc = 0;
+      if (n.dead) { n.deadT += dt; } else if (n.kind === 'ped') this._ped(n, sdt, ctx); else if (n.kind === 'contact') this._contact(n, dt, ctx); else this._fighter(n, dt, ctx, d);
       // cars vs people
       if (!n.dead) for (const v of g.spawner.vehicles) {
         if (v.speed < 4 || (v.alt || 0) > 1) continue;

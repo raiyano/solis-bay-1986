@@ -21,7 +21,7 @@ import { Vehicle, Plane, Heli, Boat, createVehicle } from './VehiclePhysics.js';
 
 const CIV_COLORS = ['#e8dcc0', '#8a2c3a', '#2f7f86', '#f2efe6', '#9fc3e6', '#d6a35a', '#4b4f7a', '#e07a5f', '#efb7c9', '#2b2b30'];
 const CIV_KINDS = ['sedan', 'sedan', 'taxi', 'van', 'pickup', 'muscle', 'sports', 'cabrio', 'sedan', 'moto', 'moto'];
-const MAX_CIV = 16;
+const MAX_CIV = 22;
 
 function angleTo(v, x, z) { // signed angle (+ = target is to the right)
   const dx = x - v.pos.x, dz = z - v.pos.z, f = v.fwdX * dx + v.fwdZ * dz, r = -v.fwdZ * dx + v.fwdX * dz;

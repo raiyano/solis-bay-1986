@@ -97,6 +97,7 @@ export function buildHuman(outfit) {
   // fake contact shadow (cheap, always under the feet)
   const blob = new THREE.Mesh(new THREE.CircleGeometry(0.45, 12).rotateX(-Math.PI / 2), BLOB_MAT); blob.position.y = 0.03; blob.scale.set(1, 1, 0.8); root.add(blob);
   const rig = { root, hips, torso, head, arms, legs, hand: arms[1].hand, weapon: null, outfit: o };
+  rig.root.userData.lod = { top: jacket, legs: o.pants, skin };
   return rig;
 }
 const BLOB_MAT = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false });

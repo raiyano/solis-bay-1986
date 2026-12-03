@@ -60,7 +60,7 @@ export class WeaponSystem {
     const canFire = !player.vehicle ? player.state === 'onFoot' : (player.aiming && this.w.driveBy);
     if (!player.vehicle && input.hit('KeyR')) this.reload();
     if (input.hit('KeyG') && !player.vehicle && this.grenades > 0) this.throwGrenade(player, cam);
-    if (canFire && input.fire && this.cd <= 0 && this.reloadT <= 0 && (this.w.auto || input.firePressed || this._released)) {
+    if (canFire && input.fire && this.cd <= 0 && this.reloadT <= 0 && (this.w.auto || input.firePressed || this._released || (this.g.touch && this.lock))) {
       const a = this.ammo;
       if (a.mag > 0) { this.fire(player, cam); a.mag--; this.cd = this.w.rate; if (a.mag === 0) this.reload(); }
       else if (input.firePressed) { this.g.sfx.click(300, 0.05); this.reload(); }
@@ -68,22 +68,32 @@ export class WeaponSystem {
     }
     if (!input.fire) this._released = true;
     // aim assist: nudge the camera towards the closest hostile near the crosshair
+    // touch: lock-on. Aiming (or holding FIRE) snaps to the nearest threat in a wide cone
+    // and stays on it until it dies or leaves view; a quick swipe breaks the lock.
+    const touch = !!this.g.touch;
+    if (touch && player.aiming && !player.vehicle && this.g.settings.aimAssist) {
+      let L = this.lock;
+      if (L && (L.dead || !L.hostile || Math.hypot(L.pos.x - player.pos.x, L.pos.z - player.pos.z) > 70 || (this.g.touch.swipe || 0) > 60)) L = null;
+      if (!L) { const t = this._assistTarget(cam.camera, 0.62, 65); L = t ? t.npc : null; if (L) this.g.sfx.click(1400, 0.03); }
+      this.lock = L; if (this.g.touch) this.g.touch.swipe = 0;
+    } else this.lock = null;
     if (player.aiming && this.g.settings.aimAssist) {
-      const t = this._assistTarget(cam.camera, 0.14);
-      if (t) { const dx = t.x - cam.camera.position.x, dz = t.z - cam.camera.position.z; const want = Math.atan2(dx, dz); let d = ((want - cam.yaw + Math.PI) % (Math.PI * 2)) - Math.PI; if (d < -Math.PI) d += Math.PI * 2; cam.yaw += d * Math.min(1, dt * 5);
+      const L = this.lock, t = L ? { x: L.pos.x, y: L.pos.y + 1.25, z: L.pos.z } : this._assistTarget(cam.camera, 0.14);
+      const k = L ? 12 : 5;
+      if (t) { const dx = t.x - cam.camera.position.x, dz = t.z - cam.camera.position.z; const want = Math.atan2(dx, dz); let d = ((want - cam.yaw + Math.PI) % (Math.PI * 2)) - Math.PI; if (d < -Math.PI) d += Math.PI * 2; cam.yaw += d * Math.min(1, dt * k);
         // and vertically: compare the target's elevation angle with the view direction's
         const cd = new THREE.Vector3(); cam.camera.getWorldDirection(cd); const h = Math.hypot(dx, dz);
         const wantP = Math.atan2(t.y - cam.camera.position.y, h), cur = Math.asin(Math.max(-1, Math.min(1, cd.y)));
-        cam.pitch -= (wantP - cur) * Math.min(1, dt * 4); }
+        cam.pitch -= (wantP - cur) * Math.min(1, dt * (L ? 10 : 4)); }
     }
     this._updateProjectiles(dt);
   }
 
-  _assistTarget(camera, cone) {
+  _assistTarget(camera, cone, range = 80) {
     const dir = new THREE.Vector3(); camera.getWorldDirection(dir); let best = null, bestA = cone;
     for (const n of this.g.npcs.list) {
       if (n.dead || !n.hostile) continue;
-      const to = new THREE.Vector3(n.pos.x, n.pos.y + 1.25, n.pos.z).sub(camera.position), d = to.length(); if (d > 80) continue;
+      const to = new THREE.Vector3(n.pos.x, n.pos.y + 1.25, n.pos.z).sub(camera.position), d = to.length(); if (d > range) continue;
       const a = to.normalize().angleTo(dir);
       if (a < bestA && this.g.world.colliders.raycast(camera.position.x, camera.position.z, n.pos.x, n.pos.z) >= 1) { bestA = a; best = { x: n.pos.x, y: n.pos.y + 1.25, z: n.pos.z, npc: n }; }
     }
@@ -93,7 +103,7 @@ export class WeaponSystem {
   fire(player, cam) {
     const w = this.w, g = this.g, camera = cam.camera, base = new THREE.Vector3(); camera.getWorldDirection(base);
     // bullet magnetism: when a hostile is very near the crosshair, aim the shot at its chest
-    if (g.settings.aimAssist && player.aiming) { const t = this._assistTarget(camera, 0.035); if (t) base.set(t.x, t.y, t.z).sub(camera.position).normalize(); }
+    if (g.settings.aimAssist && player.aiming) { const t = this.lock && !this.lock.dead ? { x: this.lock.pos.x, y: this.lock.pos.y + 1.25, z: this.lock.pos.z } : this._assistTarget(camera, g.touch ? 0.08 : 0.035); if (t) base.set(t.x, t.y, t.z).sub(camera.position).normalize(); }
     const muzzle = player.muzzlePoint();
     const sp = this.spread(player);
     let anyHit = false, kill = false, head = false;

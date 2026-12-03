@@ -24,6 +24,7 @@
 // enterVehicle, exitVehicle, stars, busted, wasted, evaded.
 // =============================================================================
 import { TouchControls, IS_TOUCH, enterFullscreen, mobileStartTip } from './Touch.js';
+import { PerfLOD } from './Perf.js';
 import { CityLife } from './CityLife.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -95,7 +96,7 @@ const MAPCX = -235, MAPK = 900 / 1070;
 const DISTRICT_LABELS = [['Solis Bay Intl', -520, 250], ['Fort Calloway', -540, -232], ['West Solis', -480, 20], ['Ocean Drive', 243, 120], ['Starlight Strip', 165, -40], ['Downtown Solis', 20, 40], ['Pequeña Havana', -170, 0], ['Port Solano', -200, -230], ['Coral Heights', -200, 230], ['Palmwave', 40, 200], ['Harbor Row', 40, -200]];
 const CAR_NAMES = { sports: 'Zenith GT', muscle: 'Barracuda 440', sedan: 'Cruiser Deluxe', police: 'SBPD Interceptor', vice: 'Vice Unit', taxi: 'Coral Cab', van: 'Surfline van', pickup: 'Gator pickup', cabrio: 'Riviera convertible', tank: 'M-86 Bulldog tank', plane: 'Skylark 172', heli: 'Kestrel H-2', boat: 'Riptide 38', moto: 'Vortex 750' };
 const NULL_INPUT = { down: () => false, hit: () => false, axis: () => 0, rmb: false, fire: false, firePressed: false, wheel: 0, mouseDX: 0, mouseDY: 0 };
-const DEFAULTS = { audioV: 2, sens: 1, invertY: false, aimAssist: true, volume: 0.55, music: 0.6, fx: 0.55, voice: true, subtitles: true, quality: 'medium', weather: 'auto', vhs: false };
+const DEFAULTS = { audioV: 2, sens: 1, invertY: false, aimAssist: true, volume: 0.55, music: 0.6, fx: 0.55, voice: true, subtitles: true, quality: 'high', weather: 'auto', vhs: false };
 
 // localStorage can be blocked in sandboxed frames: fall back to memory.
 const store = {
@@ -124,7 +125,8 @@ class Game {
     renderer.setSize(innerWidth, innerHeight);
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.8;
-    this.settings = { ...DEFAULTS, ...(IS_TOUCH ? { quality: 'low' } : {}), ...(store.get(SET_KEY) || {}) };
+    const savedSet = store.get(SET_KEY) || {}; if (savedSet.v !== 3) { delete savedSet.quality; savedSet.v = 3; } // v3: everyone starts on High
+    this.settings = { ...DEFAULTS, ...savedSet, v: 3 };
     if (this.settings.audioV !== 2) { Object.assign(this.settings, { audioV: 2, volume: 0.55, music: 0.6, fx: 0.55 }); store.set(SET_KEY, this.settings); } // softer mix
     this.hints = store.get(HINT_KEY) || {};
     this.scene = new THREE.Scene();
@@ -171,6 +173,7 @@ class Game {
     this.inv = this._freshInv();
     this.interiors = new Interiors(this);
     this.life = new CityLife(this);
+    this.perf = new PerfLOD(this);
     this.waypoint = null; this.route = null; this.routeT = 0; this.phoneScreen = 'home';
     this.world.onThunder = () => this.sfx.thunder();
     // police helicopter door gunner + getting shot down
@@ -236,10 +239,13 @@ class Game {
     this.voice.enabled = s.voice; this.voice.subtitles = s.subtitles; if (!s.subtitles) $('subs').classList.remove('show');
     this.audio.setVolumes(s.volume, s.music, s.fx);
     this.voice.volume = Math.min(1, s.volume * 1.25);
-    this.basePR = q === 'low' ? Math.min(devicePixelRatio, IS_TOUCH ? 1.25 : 1) * 0.8 : q === 'medium' ? Math.min(devicePixelRatio, 1.5) : q === 'high' ? Math.min(devicePixelRatio, 2) : Math.min(devicePixelRatio * 1.25, 2.5);
+    // phones: cap pixel density hard (a 3x screen at full res is 9x the work); auto-res fine-tunes from there
+    this.basePR = IS_TOUCH ? (q === 'low' ? 0.85 : q === 'medium' ? Math.min(devicePixelRatio, 1.1) : q === 'high' ? Math.min(devicePixelRatio, 1.3) : Math.min(devicePixelRatio, 1.75))
+      : q === 'low' ? Math.min(devicePixelRatio, 1) * 0.8 : q === 'medium' ? Math.min(devicePixelRatio, 1.5) : q === 'high' ? Math.min(devicePixelRatio, 2) : Math.min(devicePixelRatio * 1.25, 2.5);
+    this.ladder = 0;
     this.renderer.setPixelRatio(this.basePR * (this.resScale || 1));
-    if (this.gtao) this.gtao.enabled = q === 'high' || q === 'ultra';
-    const sm = q === 'ultra' ? 4096 : q === 'low' ? 1024 : 2048, sh = this.world.sun.shadow;
+    if (this.gtao) this.gtao.enabled = IS_TOUCH ? q === 'ultra' : (q === 'high' || q === 'ultra'); // GTAO is the single most expensive pass
+    const sm = q === 'ultra' ? 4096 : q === 'low' || (IS_TOUCH && q === 'medium') ? 1024 : 2048, sh = this.world.sun.shadow;
     if (sh.mapSize.x !== sm) { sh.mapSize.set(sm, sm); sh.map?.dispose(); sh.map = null; }
     this.smaa.enabled = q !== 'low';
     this.world.setWeather(s.weather === 'auto' ? null : s.weather);
@@ -431,6 +437,16 @@ class Game {
       this._drawFullMap();
     });
     mc.addEventListener('contextmenu', (e) => e.preventDefault());
+    // one-tap GPS destinations
+    document.querySelectorAll('#mapchips button').forEach(b => b.addEventListener('click', () => {
+      const k = b.dataset.go;
+      if (k === 'close') return this.closePanels();
+      if (k === 'clear') { this.waypoint = null; this.route = null; this._drawFullMap(); return; }
+      const m = k === 'mission' ? this.items.markers.find(x => x.id === 'mission' || x.id === 'obj') : null;
+      const t = m ? { x: m.x, z: m.z } : LOC[k];
+      if (!t) return this.hud.toast(k === 'mission' ? 'No mission waiting right now' : 'Not on the map yet', 1.6);
+      this.waypoint = { x: t.x, z: t.z }; this.routeT = 0; this.sfx.chime(660, 0, 0.04, 0.3); this.closePanels(); this.hud.toast(`GPS set: ${t.name || b.textContent}`, 1.6);
+    }));
   }
   openPause() {
     if (this.menu) return; this.menu = 'pause'; this.voice.stop(); this.sfx.horn(false);
@@ -740,6 +756,8 @@ class Game {
     // portrait screens: widen the view so the street isn't a keyhole
     if (this.rig) this.rig.baseFov = w < h ? Math.min(84, 60 + (h / w - 1) * 30) : 60;
     this.renderer.setSize(w, h); this.composer.setPixelRatio?.(this.renderer.getPixelRatio()); this.composer.setSize(w, h);
+    // phones: bloom at quarter resolution (it is a soft glow anyway)
+    if (IS_TOUCH && this.settings.quality !== 'ultra') { const pr = this.renderer.getPixelRatio(); this.bloom.setSize(Math.round(w * pr / 2), Math.round(h * pr / 2)); }
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
     this.grade.uniforms.uRes.value.set(w, h);
   }
@@ -824,7 +842,7 @@ class Game {
     if (this.mode === 'story') this.story.update(raw);
     this.jobs.update(raw);
     this.interiors.update(raw);
-    this.life.update(dt);
+    this.life.update(dt); this.perf.update(dt);
     this._westside(dt, cinema);
     this._updateGps(raw);
     if (!cinema && !this.interiors.current) this.hud.district(this._district(focus.x, focus.z));
@@ -952,7 +970,7 @@ class Game {
 
   _headlights() {
     const n = this.world.night, v = this.player.vehicle;
-    beamMat.opacity = Math.max(0, n - 0.15) * 0.45;
+    beamMat.opacity = Math.max(0, n - 0.15) * 0.45; beamMat.visible = beamMat.opacity > 0.005;
     headGlowMat.color.setRGB(1, 0.95, 0.85).multiplyScalar(0.6 + n * 2.6);
     if (v && n > 0.25) {
       this.headlight.intensity = 45 * n; this.headlight.position.set(v.pos.x + v.fwdX * 2.2, v.y + 0.8, v.pos.z + v.fwdZ * 2.2);
@@ -981,7 +999,14 @@ class Game {
     let s = this.resScale;
     if (fps < 27 && s > 0.55) s = Math.max(0.55, s * 0.85);
     else if (fps > 52 && s < 1) s = Math.min(1, s * 1.1);
-    if (s !== this.resScale) { this.resScale = s; this.renderer.setPixelRatio(this.basePR * s); this.resize(); p.cool = 1; }
+    if (s !== this.resScale) { this.resScale = s; this.renderer.setPixelRatio(this.basePR * s); this.resize(); p.cool = 1; return; }
+    // already at the lowest resolution and still slow: drop heavy effects one step at a time
+    if (fps < 24 && s <= 0.56 && this.ladder < 3) {
+      this.ladder++; p.cool = 2;
+      if (this.ladder === 1 && this.gtao?.enabled) this.gtao.enabled = false;
+      else if (this.ladder <= 2) { const sh = this.world.sun.shadow; if (sh.mapSize.x > 1024) { sh.mapSize.set(1024, 1024); sh.map?.dispose(); sh.map = null; } this.shadowEvery = 3; this.smaa.enabled = false; }
+      else { const order = ['low', 'medium', 'high', 'ultra'], i = order.indexOf(this.settings.quality); if (i > 0) { this.settings.quality = order[i - 1]; store.set(SET_KEY, this.settings); const sel = $('setQuality'); if (sel) sel.value = this.settings.quality; this.resScale = 0.8; this.applySettings(); this.hud.toast(`Graphics set to ${this.settings.quality} to keep it smooth (change in Pause)`, 3); } }
+    }
   }
 
   // Daily bonus: come back each day for a bigger payout (7-day streak).
@@ -1004,6 +1029,9 @@ class Game {
     const P = this.player, low = P.health < P.maxHealth * 0.25 && !P.dead ? 0.35 + Math.sin(performance.now() / 180) * 0.12 : 0;
     U.uTime.value += dt; U.uAmount.value = this.post.vhs.enabled ? this.post.vhs.uniforms.uAmount.value : 0;
     U.uHurt.value = Math.min(1, Math.max(this.hurtT, low)); U.uGray.value = this.grayT; U.uSlow.value += ((this.slowT > 0 ? 1 : 0) - U.uSlow.value) * Math.min(1, dt * 4);
+    // phones: refresh the sun's shadow map every other frame (every third if struggling)
+    const every = this.shadowEvery || (IS_TOUCH ? 2 : 1), sm = this.renderer.shadowMap; this._sf = (this._sf || 0) + 1;
+    if (every > 1) { sm.autoUpdate = false; if (this._sf % every === 0) sm.needsUpdate = true; } else sm.autoUpdate = true;
     this.composer.render();
   }
 }

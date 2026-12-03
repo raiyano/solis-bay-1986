@@ -46,15 +46,15 @@ body.lefty #tLeft{left:auto;right:0}
 body.lefty #tGhost{left:auto;right:calc(env(safe-area-inset-right,0px) + 22px)}
 #tCluster{position:absolute;right:env(safe-area-inset-right,0px);bottom:env(safe-area-inset-bottom,0px);width:0;height:0;transform:scale(var(--bs,1));transform-origin:100% 100%}
 body.lefty #tCluster{right:auto;left:env(safe-area-inset-left,0px);transform-origin:0 100%}
-#touch .tb{position:absolute;pointer-events:auto;touch-action:none;width:62px;height:62px;border-radius:50%;border:1.5px solid rgba(255,255,255,.45);background:rgba(22,14,40,.42);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#fff;font:700 12px/1.05 Outfit,'Chakra Petch',system-ui,sans-serif;letter-spacing:.04em;display:flex;align-items:center;justify-content:center;text-align:center;padding:0;min-height:0;box-shadow:0 4px 14px rgba(0,0,0,.25);transition:background .12s,transform .08s,opacity .2s;-webkit-tap-highlight-color:transparent}
+#touch .tb{position:absolute;pointer-events:auto;touch-action:none;width:54px;height:54px;border-radius:50%;border:1.5px solid rgba(255,255,255,.45);background:rgba(22,14,40,.42);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#fff;font:700 11px/1.05 Outfit,'Chakra Petch',system-ui,sans-serif;letter-spacing:.04em;display:flex;align-items:center;justify-content:center;text-align:center;padding:0;min-height:0;box-shadow:0 4px 14px rgba(0,0,0,.25);transition:background .12s,transform .08s,opacity .2s;-webkit-tap-highlight-color:transparent}
 #touch .tb.on{background:rgba(255,47,143,.7);border-color:#ff8cc3;transform:scale(.94)}
-#touch .tb.big{width:84px;height:84px;font-size:15px;border-width:2px}
-#touch .tb.sm{width:48px;height:48px;font-size:10px;border-radius:14px}
+#touch .tb.big{width:72px;height:72px;font-size:14px;border-width:2px}
+#touch .tb.sm{width:40px;height:40px;font-size:9px;border-radius:12px}
 #touch .tb.hide{display:none}
 #touch .tb.glow{border-color:#ffd36b;background:rgba(255,190,60,.45);animation:tpulse 1s ease-in-out infinite}
 @keyframes tpulse{50%{box-shadow:0 0 0 8px rgba(255,211,107,.18),0 4px 14px rgba(0,0,0,.25)}}
 #touch .top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);display:flex;gap:7px;pointer-events:none}
-#touch .top .tb{position:static;width:44px;height:40px;font-size:10px;border-radius:12px}
+#touch .top .tb{position:static;width:46px;height:34px;font-size:10px;border-radius:11px}
 body.inmenu #touch .zone,body.inmenu #touch #tGhost,body.inmenu #touch .tb:not(.keep){display:none}
 body.touchui #helpHint,body.touchui #pause .ctl{display:none!important}
 body.touchui #mapwrap{transform:scale(.62);transform-origin:0 100%;pointer-events:auto;cursor:pointer;left:calc(env(safe-area-inset-left,0px) + 14px)}
@@ -74,7 +74,7 @@ body.touchui #radio{top:calc(env(safe-area-inset-top,0px) + 58px)}
   #tLeft{width:52%;height:42%}
   #touch .top{flex-direction:column;left:auto;right:calc(env(safe-area-inset-right,0px) + 8px);top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 47%);transform:none}
   body.lefty #touch .top{right:auto;left:calc(env(safe-area-inset-left,0px) + 8px)}
-  #touch .top .tb{width:42px;height:36px}
+  #touch .top .tb{width:44px;height:32px}
   body.inmenu #touch .top,body.inmenu.lefty #touch .top{flex-direction:row;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);left:50%;right:auto;transform:translateX(-50%)}
   body.touchui .panel{max-height:calc(100dvh - 70px)}
   body.touchui #weapon{transform:scale(.68);transform-origin:0 0}
@@ -97,12 +97,14 @@ body.touchui #radio{top:calc(env(safe-area-inset-top,0px) + 58px)}
 #mobileTip b{color:#ffd36b}
 #mobileTip button{margin-left:auto;flex:none;padding:8px 12px;font-size:13px}
 #mobileTip .x{background:none;border:0;color:#fff;opacity:.7;font-size:18px;padding:4px 6px}
+#tLock{position:fixed;left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;border:2px solid #ff2f8f;border-radius:50%;pointer-events:none;display:none;z-index:39;box-shadow:0 0 12px rgba(255,47,143,.6);transition:transform .08s}
+#tLock::before,#tLock::after{content:'';position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#ff2f8f}
 #rotateTip{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);transform:translateX(-50%);z-index:41;padding:6px 12px;border-radius:999px;background:rgba(18,10,36,.7);font:500 12px var(--ui,system-ui);color:#fff;opacity:0;pointer-events:none;transition:opacity .4s}
 `;
 
 // Layout per mode: [label, right, bottom, opts]. Positions are from the corner.
 const LAYOUT = {
-  foot:  { A: 'JUMP', B: 'SPRINT', F: 'CAR', R: 'RELOAD', show: ['fire', 'aim', 'gun', 'bomb', 'r', 'f', 'b'] },
+  foot:  { A: 'JUMP', B: 'SPRINT', F: 'CAR', R: 'RELOAD', show: ['fire', 'aim', 'gun', 'bomb', 'r', 'f', 'b', 'heal'] },
   car:   { A: 'BRAKE', B: 'NITRO', F: 'EXIT', R: 'RADIO', show: ['fire', 'horn', 'r', 'f', 'b'] },
   moto:  { A: 'BRAKE', B: 'NITRO', F: 'EXIT', R: 'RADIO', show: ['horn', 'r', 'f', 'b'] },
   boat:  { A: 'BRAKE', B: 'BOOST', F: 'EXIT', R: 'RADIO', show: ['horn', 'r', 'f', 'b'] },
@@ -117,7 +119,7 @@ export class TouchControls {
     document.body.classList.add('touchui');
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     const root = document.createElement('div'); root.id = 'touch'; document.body.appendChild(root); this.root = root;
-    root.innerHTML = `<div class="zone" id="tRight"></div><div class="zone" id="tLeft"><div id="tGhost"></div><div id="tStick"><div id="tKnob"></div></div></div><div id="tCluster"></div><div class="top"></div>`;
+    root.innerHTML = `<div id="tLock"></div><div class="zone" id="tRight"></div><div class="zone" id="tLeft"><div id="tGhost"></div><div id="tStick"><div id="tKnob"></div></div></div><div id="tCluster"></div><div class="top"></div>`;
     this._stick(root.querySelector('#tLeft'));
     this._look(root.querySelector('#tRight'));
     const cl = root.querySelector('#tCluster'); this.cluster = cl;
@@ -125,24 +127,25 @@ export class TouchControls {
       const el = document.createElement('button'); el.className = 'tb' + (opts.cls ? ' ' + opts.cls : ''); el.dataset.r = r; el.dataset.b = b; el.dataset.k = key; cl.appendChild(el); this._bind(el, opts); return el;
     };
     this.btn = {
-      a: B('a', 14, 14, { hold: 'Space' }),
-      aim: B('aim', 86, 14, { toggleAim: true }),
-      f: B('f', 158, 14, { tap: 'KeyF' }),
-      fire: B('fire', 10, 88, { cls: 'big', fire: true }),
-      b: B('b', 100, 94, { hold: 'ShiftLeft' }),
-      use: B('use', 172, 94, { tap: 'KeyE' }),
-      r: B('r', 14, 180, { tap: 'KeyR', cls: 'sm' }),
-      gun: B('gun', 68, 180, { wheel: 1, cls: 'sm' }),
-      bomb: B('bomb', 122, 180, { tap: 'KeyG', cls: 'sm' }),
-      horn: B('horn', 86, 14, { hold: 'KeyQ' }),
+      a: B('a', 12, 12, { hold: 'Space' }),
+      aim: B('aim', 74, 12, { toggleAim: true }),
+      f: B('f', 136, 12, { tap: 'KeyF' }),
+      fire: B('fire', 8, 74, { cls: 'big', fire: true }),
+      b: B('b', 88, 80, { hold: 'ShiftLeft' }),
+      use: B('use', 150, 80, { tap: 'KeyE' }),
+      r: B('r', 12, 156, { tap: 'KeyR', cls: 'sm' }),
+      gun: B('gun', 58, 156, { wheel: 1, cls: 'sm' }),
+      bomb: B('bomb', 104, 156, { tap: 'KeyG', cls: 'sm' }),
+      heal: B('heal', 150, 156, { tap: 'KeyH', cls: 'sm' }),
+      horn: B('horn', 74, 12, { hold: 'KeyQ' }),
     };
-    this.btn.aim.textContent = 'AIM'; this.btn.fire.textContent = 'FIRE'; this.btn.use.textContent = 'USE'; this.btn.gun.textContent = 'GUN'; this.btn.bomb.textContent = 'BOMB'; this.btn.horn.textContent = 'HORN';
+    this.btn.aim.textContent = 'LOCK'; this.btn.heal.textContent = '+HP'; this.btn.fire.textContent = 'FIRE'; this.btn.use.textContent = 'USE'; this.btn.gun.textContent = 'GUN'; this.btn.bomb.textContent = 'BOMB'; this.btn.horn.textContent = 'HORN';
     this._place();
     // top strip: menus (stay visible inside menus so they can be closed)
     const top = root.querySelector('.top');
-    const tops = [['❚❚', 'Escape'], ['MAP', 'KeyM'], ['PHONE', 'KeyC'], ['ITEMS', 'Tab'], ['+HP', 'KeyH']];
+    const tops = [['❚❚', 'Escape'], ['MAP', 'KeyM'], ['PHONE', 'KeyC'], ['BAG', 'Tab']];
     for (const [label, code] of tops) { const el = document.createElement('button'); el.className = 'tb sm keep'; el.textContent = label; top.appendChild(el); this._bind(el, { tap: code }); }
-    if (FS_OK() && !IS_STANDALONE) { const el = document.createElement('button'); el.className = 'tb sm keep'; el.textContent = '⛶'; el.setAttribute('aria-label', 'Fullscreen'); top.appendChild(el); el.addEventListener('pointerdown', (e) => { e.preventDefault(); toggleFullscreen(); }); }
+    if (FS_OK() && !IS_STANDALONE) { const pb = document.querySelector('#pause .pbtns'); if (pb) { const el = document.createElement('button'); el.className = 'alt'; el.textContent = 'Fullscreen on / off'; pb.prepend(el); el.addEventListener('click', () => toggleFullscreen()); } }
     // tap the on-screen prompt to do it; tap the minimap to open the map
     const prompt = document.getElementById('prompt');
     prompt?.addEventListener('pointerdown', (e) => { const t = prompt.textContent.trim(); const m = /^([A-Z])\s/.exec(t); if (!m) return; e.preventDefault(); input.pressed.add('Key' + m[1]); buzz(8); });
@@ -165,9 +168,10 @@ export class TouchControls {
       const hasPrompt = !!(document.getElementById('prompt')?.textContent.trim());
       this.btn.use.classList.toggle('glow', hasPrompt);
       if (mode === 'plane' || mode === 'heli') this.btn.f.textContent = (v.alt || 0) > 25 ? 'BAIL' : 'EXIT';
+      this.btn.heal.classList.toggle('hide', !(mode !== 'chute' && P.health < P.maxHealth * 0.7 && (g.inv?.medkit || 0) > 0 && !P.dead));
       if (lastHp !== null && P.health < lastHp - 2) buzz(P.health <= 0 ? 220 : 35);
       lastHp = P.health;
-      if (!v && this.aimOn !== !!this.input.rmb) this.input.rmb = this.aimOn;
+      if (!v && !this.fireHeld && this.aimOn !== !!this.input.rmb) this.input.rmb = this.aimOn;
     };
     setInterval(upd, 120); upd();
   }
@@ -189,7 +193,7 @@ export class TouchControls {
     const I = this.input;
     const down = (e) => {
       e.preventDefault(); e.stopPropagation(); el.classList.add('on');
-      if (o.fire) { I.fire = true; I.firePressed = true; buzz(10); if (this.mode !== 'foot') I.rmb = true; }
+      if (o.fire) { I.fire = true; I.firePressed = true; buzz(10); I.rmb = true; this.fireHeld = true; }
       if (o.hold) { I.keys.add(o.hold); I.pressed.add(o.hold); }
       if (o.tap) I.pressed.add(o.tap);
       if (o.wheel) I.wheel += o.wheel;
@@ -197,7 +201,7 @@ export class TouchControls {
     };
     const up = (e) => {
       e.preventDefault(); el.classList.toggle('on', !!(o.toggleAim && this.aimOn));
-      if (o.fire) { I.fire = false; if (this.mode !== 'foot') I.rmb = false; }
+      if (o.fire) { I.fire = false; this.fireHeld = false; I.rmb = this.mode === 'foot' && this.aimOn; }
       if (o.hold) I.keys.delete(o.hold);
     };
     el.addEventListener('pointerdown', down); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
@@ -225,7 +229,7 @@ export class TouchControls {
   _look(zone) {
     const I = this.input; let id = null, lx = 0, ly = 0;
     zone.addEventListener('pointerdown', (e) => { if (id !== null) return; id = e.pointerId; try { zone.setPointerCapture(id); } catch (err) { /* synthetic */ } lx = e.clientX; ly = e.clientY; e.preventDefault(); });
-    zone.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; const k = 2.2 * this.prefs.look * (this.aimOn ? 0.6 : 1); I.mouseDX += (e.clientX - lx) * k; I.mouseDY += (e.clientY - ly) * k; lx = e.clientX; ly = e.clientY; });
+    zone.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; const k = 2.2 * this.prefs.look * (this.aimOn ? 0.6 : 1); I.mouseDX += (e.clientX - lx) * k; I.mouseDY += (e.clientY - ly) * k; this.swipe = (this.swipe || 0) + Math.abs(e.clientX - lx); lx = e.clientX; ly = e.clientY; });
     const end = (e) => { if (e.pointerId === id) id = null; };
     zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
   }
@@ -247,7 +251,11 @@ export class TouchControls {
   }
   // per-frame: tilt overrides the stick's steering while driving
   frame() {
-    const I = this.input;
+    const I = this.input, g = this.game, L = g?.weapons?.lock, el = this.lockEl || (this.lockEl = document.getElementById('tLock'));
+    if (L && !L.dead && g.camera) {
+      const p = this._v || (this._v = g.camera.position.clone()); p.set(L.pos.x, L.pos.y + 1.25, L.pos.z).project(g.camera);
+      if (p.z < 1) { el.style.display = 'block'; el.style.left = ((p.x + 1) / 2 * innerWidth) + 'px'; el.style.top = ((1 - p.y) / 2 * innerHeight) + 'px'; } else el.style.display = 'none';
+    } else if (el) el.style.display = 'none';
     if (this.prefs.tilt && this.mode !== 'foot' && this.mode !== 'chute') I.tiltX = this.tiltSteer; else I.tiltX = null;
   }
   // Touch section for the pause menu.
