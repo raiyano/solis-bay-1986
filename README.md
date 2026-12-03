@@ -17,6 +17,14 @@ Everything is drawn in code: no downloaded models, textures or music. Voices use
 - **Shops, inventory and more:** an inventory with armour and outfits, a car dealer, a garage, side jobs, a phone, a map with a GPS waypoint, and a radio.
 - **Weather and time:** a day and night cycle, rain and storms, and a photo mode.
 
+## What's new in the big upgrade
+
+- **Runs on High by default.** Merged car meshes, instanced far crowds, near-only shadows, and on phones capped resolution, cheaper bloom and no ambient occlusion. If the frame rate still drops, the game lowers resolution, then effects, then the quality level.
+- **Easier on phones.** Smaller buttons, a four-button top bar, FIRE that locks onto the nearest threat and keeps shooting, a LOCK toggle with a reticle, +HP only when hurt, and one-tap GPS chips on the map.
+- **Better driving.** Smooth keyboard steering, light grip and stability assists, glancing wall hits slide instead of bounce, and drift scoring that pays cash.
+- **Palmetto Heights.** A new north district with suburbs, a mall, a stadium, a motel, a golf park, a school, a fire station, a chapel and more hotels on Ocean Drive.
+- **14 interiors.** New: mall, hospital, gym, motel room, arcade, record store, chapel and hotel lobby, each with something to do.
+
 ## Play on your phone
 
 Open the live site in Safari or Chrome. On Android (and iPad) the game goes fullscreen when you press play, and Chrome offers to install it as an app. On iPhone, Safari can't hide its bars for a web page, so tap Share, then Add to Home Screen, and launch from the new icon for a true fullscreen app. Portrait and landscape both work. Pause, Touch controls has button size, look speed, a left-handed layout, push-to-sprint, tilt steering and vibration.
