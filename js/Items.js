@@ -59,6 +59,7 @@ export const OUTFITS_SHOP = {
 export const OUTFIT_IDS = () => Object.keys(OUTFITS_SHOP);
 // Cars for sale. Delivered to the lot outside Coastline Motors (planes to the airport).
 export const CAR_LIST = () => ({
+  moto:   { name: 'Vortex 750', type: 'sport bike', kind: 'moto', color: '#ff2f8f', stripe: '#ffffff', price: 2500 },
   cabrio: { name: 'Riviera convertible', type: 'convertible', kind: 'cabrio', color: '#ff7eb6', stripe: null, price: 6000 },
   pickup: { name: 'Gator pickup', type: 'pickup truck', kind: 'pickup', color: '#d6a35a', price: 3500 },
   van:    { name: 'Surfline van', type: 'van', kind: 'van', color: '#9fe3d6', price: 3000 },
@@ -161,7 +162,9 @@ export class ItemManager {
   markerAt(pos, inVehicle) { return this.markers.find(m => Math.hypot(pos.x - m.x, pos.z - m.z) < m.r + (inVehicle ? 1.5 : 0.4) && (!!m.o.drive === !!inVehicle || m.o.any)); }
 
   update(dt, P, inVehicle) {
-    const g = this.g;
+    const g = this.g, cam = g.camera?.position;
+    // marker beams fade out when the camera is inside or right next to them (no full-screen haze)
+    if (cam) for (const m of this.markers) { const p = m.grp.children[1]; if (!p?.material) continue; const d = Math.hypot(cam.x - m.x, cam.z - m.z) - (m.o.r || 1.5) * 1.8; p.material.opacity = 0.18 * Math.max(0, Math.min(1, d / 4)); p.visible = p.material.opacity > 0.01; }
     for (const it of this.items.slice()) {
       it.t += dt; it.life -= dt;
       if (!it.active) { it.o.respawnT -= dt; if (it.o.respawnT <= 0) { it.active = true; it.grp.visible = true; } continue; }

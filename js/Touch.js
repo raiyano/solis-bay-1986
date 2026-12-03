@@ -23,7 +23,7 @@ const CSS = `
 body.inmenu #touch .zone, body.inmenu #touch .tb:not(.keep){display:none}
 body.touchui #helpHint{display:none!important}
 body.touchui #mapwrap{transform:scale(.62);transform-origin:0 100%}
-body.touchui #pager{left:10px;right:auto;top:92px;bottom:auto;transform:scale(.62);transform-origin:0 0}
+body.touchui #pager{left:10px;right:auto;top:122px;bottom:auto;transform:scale(.56);transform-origin:0 0}
 #start .card{max-height:100vh;overflow:auto}
 @media (max-height:500px){body.touchui #mapwrap{transform:scale(.48)}}
 `;

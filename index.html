@@ -6,7 +6,7 @@
 <title>Solis Bay 1986</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Monoton&family=Yellowtail&family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Chakra+Petch:wght@500;700&family=Monoton&family=Yellowtail&family=VT323&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a 1986 crime-movie poster that you can drive around in.
    IDEA: the HUD is a car stereo, a pager and a dashboard; the title is a neon hotel sign.
@@ -218,6 +218,91 @@ body.photo #photo{opacity:1}
 body.photo-clean #photo .lock,body.photo-clean #photo .cap{display:none}
 @media (max-width:700px){#mapwrap{transform:scale(.68);transform-origin:0 100%}#pager{bottom:160px}#mph{font-size:44px}#stars i{width:22px;height:22px}.keys{grid-template-columns:1fr 1fr}}
 @media (prefers-reduced-motion:reduce){#stars.flash i.on{animation:none}#radio{transition:none}#arcs.low{animation:none}}
+/* ===================== UI v2: "Coastline glass" =====================
+   Frosted glass cards, Outfit type, sunset gradient accents. The neon logo,
+   pager and brick phone stay as 1986 flavour; everything you read in play
+   is clean, high-contrast and modern. */
+:root{--glass:rgba(14,10,30,.46);--glass-b:rgba(255,255,255,.14);--grad:linear-gradient(90deg,#ff2f8f,#ff7a59 55%,#ffb02e);--ui:'Outfit','Chakra Petch',system-ui,sans-serif}
+.hud{font-family:var(--ui);text-shadow:0 1px 3px rgba(0,0,0,.55)}
+.glass,#wanted,#weapon,#speedo,#toast,#prompt,#objective,#radio,#gps.show{background:var(--glass);border:1px solid var(--glass-b);border-radius:14px;-webkit-backdrop-filter:blur(10px) saturate(140%);backdrop-filter:blur(10px) saturate(140%);box-shadow:0 8px 28px rgba(0,0,0,.28)}
+#helpHint{font:500 12px var(--ui);opacity:.7}
+/* status (top-right) */
+#wanted{top:16px;right:18px;padding:10px 14px 10px 16px;gap:2px;min-width:190px}
+#stars{gap:3px;margin-bottom:2px}
+#stars i{width:21px;height:21px;background:rgba(255,255,255,.16)}
+#stars i.on{background:linear-gradient(#fff3c4,#ffb02e);filter:drop-shadow(0 0 6px rgba(255,176,46,.9))}
+#cash{font:800 28px/1.05 var(--ui);color:#fff;letter-spacing:0}
+#cash::first-letter{color:#7dffa8}
+#rep{font:600 11px var(--ui);letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.65)}
+#clock{font:600 13px var(--ui);letter-spacing:.06em;color:rgba(255,255,255,.85)}
+#cool{width:100%;height:4px}
+#crime{top:auto;bottom:auto;right:18px;margin-top:6px;position:absolute;top:158px;font:700 13px var(--ui);letter-spacing:.04em;padding:6px 10px;border-radius:10px;background:rgba(255,59,92,.22);border:1px solid rgba(255,59,92,.5);color:#ffd3da}
+/* weapon (top-left) */
+#weapon{top:40px;left:18px;padding:8px 14px 9px;min-width:150px}
+#wname{font:700 12px var(--ui);letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.75)}
+#wammo{font:800 26px/1.05 var(--ui);color:#fff}
+#wgren,#adren{font:600 12px var(--ui)}
+/* centre: toast, prompt, objective, step */
+#toast{top:84px;transform:translate(-50%,-8px);padding:9px 18px;font:600 16px/1.3 var(--ui);max-width:min(560px,80vw)}
+#toast.show{transform:translate(-50%,0)}
+#toast::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--grad)}
+#prompt{bottom:15%;padding:9px 16px;font:600 15px var(--ui);border-radius:999px}
+#objective{bottom:calc(15% + 52px);padding:9px 18px;font:600 16px var(--ui);border-left:3px solid #ffb02e}
+#objcount{font-weight:800}
+#stepdone{font:800 20px var(--ui);letter-spacing:.04em;color:#7dffa8}
+#subs{font:500 18px/1.35 var(--ui);background:rgba(0,0,0,.55);border-radius:10px}
+/* minimap: rounded rectangle with health + armour bars underneath */
+#mapwrap{left:18px;bottom:26px;width:244px;height:164px}
+#minimap{left:0;top:0;width:244px;height:164px;border-radius:16px;border:1px solid var(--glass-b);box-shadow:0 8px 28px rgba(0,0,0,.35)}
+#arcs{inset:auto;left:0;right:0;top:calc(100% + 6px);height:6px;border-radius:4px;-webkit-mask:none;mask:none;
+  background:linear-gradient(90deg,#57e08a 0 calc(var(--hp)*49%),rgba(0,0,0,.5) 0 49%,transparent 0 51%,#4da3ff 0 calc(51% + var(--ar)*49%),rgba(0,0,0,.5) 0 100%)}
+#arcs.low{animation:pulse .6s infinite alternate}
+#gps{bottom:214px;left:18px;padding:5px 10px;font:600 13px var(--ui)}
+#pager{bottom:222px;left:18px}
+/* vehicle */
+#speedo{right:18px;bottom:18px;padding:10px 16px 12px}
+#mph{font:800 50px/0.95 var(--ui)}
+#speedo span{font:700 13px var(--ui);letter-spacing:.14em;color:#ff7aa8}
+.bar{width:190px;height:5px;border:none;background:rgba(255,255,255,.12)}
+#carname{font:600 12px var(--ui);letter-spacing:.06em}
+#district{font:800 clamp(20px,2.4vw,30px)/1 var(--ui);letter-spacing:.22em;text-transform:uppercase;text-shadow:0 2px 12px rgba(0,0,0,.6);padding-bottom:8px;right:22px}
+#district::after{content:'';display:block;height:3px;margin-top:8px;border-radius:3px;background:var(--grad)}
+body:has(#speedo.show) #district{bottom:146px}
+/* radio */
+#radio{background:rgba(10,8,22,.62);min-width:280px}
+#radio .freq{font:600 11px var(--ui);letter-spacing:.2em}
+#radio .track{font:500 13px var(--ui)}
+/* big moments */
+#big{font:900 clamp(44px,8vw,104px)/1 var(--ui);letter-spacing:.14em;text-transform:uppercase;color:#fff;text-shadow:0 4px 30px rgba(255,47,143,.55)}
+#big.show{background:linear-gradient(transparent 40%,rgba(8,4,18,.62) 40% 60%,transparent 60%)}
+#big.wasted{color:#ff5468;text-shadow:0 4px 30px rgba(255,0,40,.6)}
+#big.busted{color:#7fb2ff;text-shadow:0 4px 30px rgba(60,120,255,.6)}
+#big.failed{font-size:clamp(32px,6vw,76px);color:#ffb08a}
+#big.ending{font:400 clamp(60px,11vw,140px)/1 'Yellowtail',cursive;letter-spacing:0;text-transform:none}
+#passed .ph{font:900 clamp(30px,5vw,60px)/1 var(--ui);letter-spacing:.12em;text-transform:uppercase;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 4px 18px rgba(255,90,90,.45))}
+#passed .pt{font:600 24px/1.3 var(--ui);color:#fff;margin-top:6px}
+#passed .pr{font:800 22px var(--ui);color:#7dffa8}
+#cardact{font:700 13px var(--ui);letter-spacing:.3em}
+/* panels, menus and choice cards */
+.panel,#choice{background:rgba(14,10,30,.72);border:1px solid var(--glass-b);border-radius:20px;-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);box-shadow:0 30px 80px rgba(0,0,0,.5);font-family:var(--ui)}
+.panel h2{font:800 30px/1.1 var(--ui);letter-spacing:.04em;text-transform:uppercase;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+.panel h3{font:700 12px var(--ui);letter-spacing:.2em;color:#9fe3ff}
+.panel .sub{color:rgba(255,255,255,.7)}
+.row{border-top:1px solid rgba(255,255,255,.07);border-radius:10px;padding:6px 8px;transition:background .15s}
+.row:hover{background:rgba(255,255,255,.05)}
+.row .p{color:#7dffa8;font-weight:800}
+#choice .ch{font:800 24px/1.2 var(--ui);letter-spacing:.02em}
+button{font-family:var(--ui);font-weight:700;letter-spacing:.02em}
+.row button,#choice button{border-radius:12px}
+#choice button{background:rgba(255,255,255,.92)}
+#choice button:hover{background:#fff;box-shadow:0 0 0 3px rgba(255,47,143,.5)}
+.set label{font:500 14px var(--ui)}
+.ctl{font:500 13px var(--ui)}
+/* start screen */
+.tag{font:400 17px/1.5 var(--ui);color:rgba(255,236,246,.92)}
+.keys{font:500 13px var(--ui)}
+#loadstatus{font:600 14px var(--ui)}
+body:has(#radio.show) #toast{top:132px}
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -237,7 +322,7 @@ body.photo-clean #photo .lock,body.photo-clean #photo .cap{display:none}
     <div id="crime"></div>
     <div id="speedo"><b id="mph">0</b><span>MPH</span><div id="nitro" class="bar"><i></i></div><div id="carhp" class="bar"><i></i></div><small id="carname"></small></div>
     <div id="gps"></div>
-    <div id="mapwrap"><div id="arcs"></div><canvas id="minimap" width="200" height="200"></canvas></div>
+    <div id="mapwrap"><div id="arcs"></div><canvas id="minimap" width="244" height="164"></canvas></div>
   </div>
   <div id="boss"><div id="bossname"></div><div class="bb"><i id="bossbar"></i></div><div class="ba"><i id="bossarmor"></i></div></div>
   <div id="timer"></div>

@@ -24,6 +24,7 @@
 // enterVehicle, exitVehicle, stars, busted, wasted, evaded.
 // =============================================================================
 import { TouchControls, IS_TOUCH } from './Touch.js';
+import { CityLife } from './CityLife.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -92,7 +93,7 @@ const GradeShader = {
 
 const MAPCX = -235, MAPK = 900 / 1070;
 const DISTRICT_LABELS = [['Solis Bay Intl', -520, 250], ['Fort Calloway', -540, -232], ['West Solis', -480, 20], ['Ocean Drive', 243, 120], ['Starlight Strip', 165, -40], ['Downtown Solis', 20, 40], ['Pequeña Havana', -170, 0], ['Port Solano', -200, -230], ['Coral Heights', -200, 230], ['Palmwave', 40, 200], ['Harbor Row', 40, -200]];
-const CAR_NAMES = { sports: 'Zenith GT', muscle: 'Barracuda 440', sedan: 'Cruiser Deluxe', police: 'SBPD Interceptor', vice: 'Vice Unit', taxi: 'Coral Cab', van: 'Surfline van', pickup: 'Gator pickup', cabrio: 'Riviera convertible', tank: 'M-86 Bulldog tank', plane: 'Skylark 172', heli: 'Kestrel H-2', boat: 'Riptide 38' };
+const CAR_NAMES = { sports: 'Zenith GT', muscle: 'Barracuda 440', sedan: 'Cruiser Deluxe', police: 'SBPD Interceptor', vice: 'Vice Unit', taxi: 'Coral Cab', van: 'Surfline van', pickup: 'Gator pickup', cabrio: 'Riviera convertible', tank: 'M-86 Bulldog tank', plane: 'Skylark 172', heli: 'Kestrel H-2', boat: 'Riptide 38', moto: 'Vortex 750' };
 const NULL_INPUT = { down: () => false, hit: () => false, axis: () => 0, rmb: false, fire: false, firePressed: false, wheel: 0, mouseDX: 0, mouseDY: 0 };
 const DEFAULTS = { audioV: 2, sens: 1, invertY: false, aimAssist: true, volume: 0.55, music: 0.6, fx: 0.55, voice: true, subtitles: true, quality: 'medium', weather: 'auto', vhs: false };
 
@@ -168,6 +169,7 @@ class Game {
     this.jobs = new Activities(this);
     this.inv = this._freshInv();
     this.interiors = new Interiors(this);
+    this.life = new CityLife(this);
     this.waypoint = null; this.route = null; this.routeT = 0; this.phoneScreen = 'home';
     this.world.onThunder = () => this.sfx.thunder();
     // police helicopter door gunner + getting shot down
@@ -276,6 +278,7 @@ class Game {
     S.spawnHeli(-395, 214, Math.PI / 2, '#f4f1ea', '#2fb6c9').name = 'Kestrel H-2';
     S.spawnHeli(265, -190, -Math.PI / 2, '#ff7eb6', '#ffffff').name = 'Solis Air Tours';
     for (const [z, c, st] of [[214, '#f7f5ef', '#ff2f8f'], [246, '#1c1c22', '#2ff3ff'], [-62, '#ffd36b', '#2fb6c9']]) S.spawnBoat(283, z, Math.PI / 2, c, st).name = 'Riptide 38';
+    for (const [z, c] of [[100, '#ff2f8f'], [104, '#2ff3ff'], [-90, '#ffd36b']]) { const m2 = S.spawnParked(X + 6.6, z, Math.PI, 'moto', c, '#ffffff'); m2.keep = true; m2.name = 'Vortex 750'; m2.baseColor = c; }
     const cb = S.spawnParked(X + 6.2, 80, Math.PI, 'cabrio', '#9fe3d6'); cb.keep = true; cb.name = 'Riviera convertible'; cb.baseColor = '#9fe3d6';
     this.player.teleport(X + 9.8, 23.5, -Math.PI / 2 - 0.4);
     this.rig.yaw = -Math.PI / 2 - 0.35; this.rig.snap = true;
@@ -643,6 +646,7 @@ class Game {
     if (v.isPlane) this.hint('plane', 'PAGER: Plane: W/S throttle up/down, A/D bank to turn, Space pull up, Shift dive. Line up on the runway and climb past 60 mph. Land slow and level.');
     if (v.isHeli) this.hint('heli', 'PAGER: Helicopter: wait for the rotor to spin up. Space climb, Shift descend, W/S fly forward/back, A/D turn. Above 25 m, F bails out with a parachute.');
     if (v.isBoat) this.hint('boat', 'PAGER: Speedboat: W/S throttle, A/D steer, Shift boost. Slow down near the beach and press F to get out.');
+    if (v.isMoto) this.hint('moto', 'PAGER: Bike: fast and nimble, but hit anything hard and you go flying. Shift for a boost.');
     if (v.kind === 'tank') this.hint('tank', 'PAGER: Tank: LMB fires the main gun where you aim. Mind the blast radius.');
     if (crime) this.wanted.reportCrime(crime, this.player.pos);
     if (v.role === 'civilian') { this.hud.toast('Carjacked!', 1.4); this.voice.bark(Math.random() < 0.5 ? 'ped' : 'pedF', ['Hey! That\'s my car!', 'Somebody stop him!', 'Not the car, man!'], 'carjack', 4); }
@@ -801,6 +805,7 @@ class Game {
     if (this.mode === 'story') this.story.update(raw);
     this.jobs.update(raw);
     this.interiors.update(raw);
+    this.life.update(dt);
     this._westside(dt, cinema);
     this._updateGps(raw);
     if (!cinema && !this.interiors.current) this.hud.district(this._district(focus.x, focus.z));
@@ -853,6 +858,9 @@ class Game {
       if (m.id.startsWith('shop_') || m.id.startsWith('in_shop_')) return `E  ${m.label}`;
       if (m.id.startsWith('door_')) return `E  Enter ${m.label}`;
       if (m.id === 'in_exit') return 'E  Go outside';
+      if (m.id.startsWith('cart_')) return this.life.cartPrompt(m.id);
+      if (m.id === 'evt_help') return 'E  Help the driver';
+      if (m.id === 'evt') return P.prompt;
       if (m.id.startsWith('in_')) return `E  ${m.label}`;
       if (m.id.startsWith('front_')) { const f = FRONTS[m.id.slice(6)]; return `E  Buy ${f.name}  $${f.price.toLocaleString()}  (+$${f.income}/hr)`; }
     }
@@ -864,6 +872,8 @@ class Game {
     if (m.id === 'in_exit') return this.interiors.exit();
     if (m.id === 'in_bed') return this._sleep();
     if (m.id === 'in_vault') return this.interiors.lootVault();
+    if (m.id.startsWith('cart_')) return this.life.buyCart(+m.id.slice(5));
+    if (m.id === 'evt_help') return this.life.helpDriver();
     if (m.id === 'in_wardrobe') return this.openInventory('outfits');
     if (m.id === 'in_stash') return this.openInventory();
     if (m.id.startsWith('in_shop_')) return this.openShop(m.id.slice(8));
@@ -883,6 +893,8 @@ class Game {
     let shake = 0, loud = 0;
     for (const e of events) {
       const near = Math.hypot(e.x - this.player.pos.x, e.z - this.player.pos.z) < 40;
+      if (e.type === 'crash' && e.v === pv && pv.isMoto && e.speed > 11 && !this._thrown) { this._thrown = true; setTimeout(() => this._thrown = false, 800); const P = this.player; P.forceExit(); P.vel.set(-pv.fwdX * 3, -pv.fwdZ * 3); P.vy = 5; P.grounded = false; this.damagePlayer(Math.min(45, e.speed * 2.2), null); this.hud.toast('Thrown off the bike!', 1.6); }
+      if (e.type === 'carHit' && pv && pv.isMoto && (e.a === pv || e.b === pv) && e.speed > 9 && (pv.speed > 6 || e.speed > 15) && !this._thrown) { this._thrown = true; setTimeout(() => this._thrown = false, 800); const P = this.player; P.forceExit(); P.vy = 6; P.grounded = false; this.damagePlayer(Math.min(45, e.speed * 2.5), null); this.hud.toast('Thrown off the bike!', 1.6); }
       if (e.type === 'crash' && e.v === pv) { shake = Math.max(shake, e.speed * 0.04); loud = Math.max(loud, e.speed / 8); if (e.speed > 8) this.fx.sparks(e.x, 0.8, e.z, 10); }
       if (e.type === 'carHit') {
         if (near && e.speed > 4) { loud = Math.max(loud, e.speed / 8); this.fx.sparks(e.x, 0.7, e.z, 6); }

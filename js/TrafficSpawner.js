@@ -17,10 +17,10 @@
 // =============================================================================
 import * as THREE from 'three';
 import { CITY } from './World.js';
-import { Vehicle, Plane, Heli, Boat } from './VehiclePhysics.js';
+import { Vehicle, Plane, Heli, Boat, createVehicle } from './VehiclePhysics.js';
 
 const CIV_COLORS = ['#e8dcc0', '#8a2c3a', '#2f7f86', '#f2efe6', '#9fc3e6', '#d6a35a', '#4b4f7a', '#e07a5f', '#efb7c9', '#2b2b30'];
-const CIV_KINDS = ['sedan', 'sedan', 'taxi', 'van', 'pickup', 'muscle', 'sports', 'cabrio', 'sedan'];
+const CIV_KINDS = ['sedan', 'sedan', 'taxi', 'van', 'pickup', 'muscle', 'sports', 'cabrio', 'sedan', 'moto', 'moto'];
 const MAX_CIV = 16;
 
 function angleTo(v, x, z) { // signed angle (+ = target is to the right)
@@ -174,7 +174,7 @@ export class TrafficSpawner {
 
   // Parked cars the player can take without a fight (still a crime if a cop sees it).
   spawnParked(x, z, heading, kind, color, stripe) {
-    const v = new Vehicle(this.scene, kind, color, { role: 'parked', stripe }); v.place(x, z, heading); v.control.handbrake = true; this.vehicles.push(v); return v;
+    const v = createVehicle(this.scene, kind, color, { role: 'parked', stripe }); v.place(x, z, heading); v.control.handbrake = true; this.vehicles.push(v); return v;
   }
 
   _spawnCivilian(px, pz) {
@@ -185,7 +185,7 @@ export class TrafficSpawner {
     const x = a.x + ux * 16 - uz * CITY.laneOff, z = a.z + uz * 16 + ux * CITY.laneOff;
     if (this.vehicles.some(v => Math.hypot(v.pos.x - x, v.pos.z - z) < 8)) return;
     const kind = CIV_KINDS[Math.floor(Math.random() * CIV_KINDS.length)];
-    const v = new Vehicle(this.scene, kind, kind === 'taxi' ? '#f2c230' : CIV_COLORS[Math.floor(Math.random() * CIV_COLORS.length)], { role: 'civilian' });
+    const v = createVehicle(this.scene, kind, kind === 'taxi' ? '#f2c230' : CIV_COLORS[Math.floor(Math.random() * CIV_COLORS.length)], { role: 'civilian' });
     v.place(x, z, Math.atan2(ux, uz)); v.ai = new CivilianAI(v, g, a, b); v.vx = ux * 8; v.vz = uz * 8; this.vehicles.push(v);
   }
 

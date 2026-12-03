@@ -47,6 +47,7 @@ export const TUNING = {
   pickup: { mass: 1850, accel: 10, maxSpeed: 34, reverseMax: 9, brake: 22, drag: 0.17, rolling: 0.8, grip: 6.5, slideGrip: 2.4, driftGrip: 1.1, slideThreshold: 5, steerRate: 1.9, steerResponse: 7, handbrakeYaw: 1.6, nitroAccel: 0, nitroSpeed: 0, nitroDrain: 1, nitroRegen: 0 },
   tank:   { mass: 9000, accel: 4.5, maxSpeed: 15, reverseMax: 6, brake: 14, drag: 0.3, rolling: 1.2, grip: 14, slideGrip: 12, driftGrip: 10, slideThreshold: 6, steerRate: 1.0, steerResponse: 5, handbrakeYaw: 1, nitroAccel: 0, nitroSpeed: 0, nitroDrain: 1, nitroRegen: 0 },
   plane:  { mass: 1100, accel: 9, maxSpeed: 70, reverseMax: 2, brake: 14, drag: 0.1, rolling: 0.5, grip: 9, slideGrip: 6, driftGrip: 4, slideThreshold: 6, steerRate: 0.9, steerResponse: 4, handbrakeYaw: 1, nitroAccel: 0, nitroSpeed: 0, nitroDrain: 1, nitroRegen: 0 },
+  moto:   { mass: 260, accel: 15, maxSpeed: 45, reverseMax: 4, brake: 32, drag: 0.12, rolling: 0.5, grip: 8.5, slideGrip: 3.2, driftGrip: 1.6, slideThreshold: 4, steerRate: 2.6, steerResponse: 10, handbrakeYaw: 1.6, nitroAccel: 9, nitroSpeed: 7, nitroDrain: 0.3, nitroRegen: 0.07 },
   heli:   { mass: 1600, accel: 0, maxSpeed: 44, reverseMax: 0, brake: 0, drag: 0, rolling: 0, grip: 0, slideGrip: 0, driftGrip: 0, slideThreshold: 99, steerRate: 0, steerResponse: 0, handbrakeYaw: 1, nitroAccel: 0, nitroSpeed: 0, nitroDrain: 1, nitroRegen: 0 },
   boat:   { mass: 1400, accel: 11, maxSpeed: 36, reverseMax: 6, brake: 10, drag: 0, rolling: 0, grip: 0, slideGrip: 0, driftGrip: 0, slideThreshold: 99, steerRate: 1.3, steerResponse: 3, handbrakeYaw: 1, nitroAccel: 9, nitroSpeed: 8, nitroDrain: 0.3, nitroRegen: 0.06 },
   muscle: { mass: 1550, accel: 13, maxSpeed: 42, reverseMax: 10, brake: 24, drag: 0.13, rolling: 0.7, grip: 6, slideGrip: 2.0, driftGrip: 0.9, slideThreshold: 4, steerRate: 2.0, steerResponse: 7, handbrakeYaw: 1.8, nitroAccel: 12, nitroSpeed: 10, nitroDrain: 0.3, nitroRegen: 0.05 },
@@ -86,6 +87,7 @@ export function buildCarModel(kind, color, stripe) {
   if (kind === 'tank') return buildTankModel(color);
   if (kind === 'plane') return buildPlaneModel(color, stripe);
   if (kind === 'heli') return buildHeliModel(color, stripe);
+  if (kind === 'moto') return buildMotoModel(color, stripe);
   if (kind === 'boat') return buildBoatModel(color, stripe);
   const shape = kind === 'sports' || kind === 'vice' ? 'wedge' : PROFILES[kind] ? kind : kind === 'taxi' ? 'sedan' : 'sedan';
   const P = PROFILES[shape];
@@ -172,6 +174,36 @@ function buildPlaneModel(color, stripe) {
   return { root, body, paint, wheels, lights: null, prop, strobe, length: 9, front: 4.6, rear: -4 };
 }
 
+// Sport motorcycle with a rider (the rider hides when it's parked).
+function buildMotoModel(color, stripe) {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const paint = new THREE.MeshPhysicalMaterial({ color: color || '#ff2f8f', roughness: 0.3, metalness: 0.4, clearcoat: 1 });
+  const dark = new THREE.MeshStandardMaterial({ color: '#1b1b1f', roughness: 0.6 }), chrome = new THREE.MeshStandardMaterial({ color: '#d9d9de', roughness: 0.25, metalness: 0.9 });
+  const tank = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.38, 0.9), paint); tank.position.set(0, 0.92, 0.25); body.add(tank);
+  const fair = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.5, 0.5), paint); fair.position.set(0, 0.95, 0.85); fair.rotation.x = -0.5; body.add(fair);
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.12, 0.8), dark); seat.position.set(0, 0.98, -0.45); body.add(seat);
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.22, 0.5), new THREE.MeshStandardMaterial({ color: stripe || '#ffffff', roughness: 0.4 })); tail.position.set(0, 1.05, -0.9); body.add(tail);
+  const engine = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.4, 0.55), chrome); engine.position.set(0, 0.55, 0.05); body.add(engine);
+  const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.9, 8).rotateX(Math.PI / 2), chrome); exhaust.position.set(0.24, 0.45, -0.6); body.add(exhaust);
+  const bars = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.05, 0.05), dark); bars.position.set(0, 1.18, 0.7); body.add(bars);
+  const fork = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.7, 0.08), chrome); fork.position.set(0, 0.7, 1.02); fork.rotation.x = -0.35; body.add(fork);
+  const lamp = new THREE.Mesh(new THREE.CircleGeometry(0.11, 12), headGlowMat); lamp.position.set(0, 1.02, 1.11); body.add(lamp);
+  const wheels = [];
+  for (const z of [1.15, -0.95]) { const pivot = new THREE.Group(); pivot.position.set(0, 0.34, z); const spin = new THREE.Group(); pivot.add(spin); spin.add(new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.16, 16).rotateZ(Math.PI / 2), tyreMat)); spin.add(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.18, 10).rotateZ(Math.PI / 2), rimMat)); body.add(pivot); wheels.push({ pivot, spin, front: z > 0, sx: 0 }); }
+  // rider: leather jacket, helmet with a pink visor
+  const rider = new THREE.Group(), jacket = new THREE.MeshStandardMaterial({ color: '#2a2230', roughness: 0.7 }), jeans = new THREE.MeshStandardMaterial({ color: '#3b4a6b', roughness: 0.8 });
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.6, 0.3), jacket); torso.position.set(0, 1.42, -0.2); torso.rotation.x = 0.45; rider.add(torso);
+  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), paint); helmet.position.set(0, 1.85, 0.05); rider.add(helmet);
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.09, 0.06), new THREE.MeshStandardMaterial({ color: '#ff2f8f', roughness: 0.1, metalness: 0.8 })); visor.position.set(0, 1.86, 0.2); rider.add(visor);
+  for (const sx of [-1, 1]) {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.62), jacket); arm.position.set(sx * 0.27, 1.38, 0.28); arm.rotation.x = 0.35; rider.add(arm);
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 0.6), jeans); leg.position.set(sx * 0.2, 0.98, -0.1); leg.rotation.x = -0.2; rider.add(leg);
+    const shin = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.5, 0.13), jeans); shin.position.set(sx * 0.22, 0.7, 0.18); shin.rotation.x = 0.4; rider.add(shin);
+  }
+  body.add(rider);
+  root.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return { root, body, paint, wheels, lights: null, rider, length: 2.2, front: 1.2, rear: -1.1 };
+}
 // Light helicopter: bubble cockpit, tail boom, two-blade rotor, skids.
 function buildHeliModel(color, stripe) {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
@@ -437,6 +469,24 @@ export class Plane extends Vehicle {
     if (this.model.strobe) this.model.strobe.visible = Math.sin(performance.now() / 120) > 0.6;
   }
 }
+
+// ---------------------------------------------------------------------------
+// Motorcycle: car physics on a narrow body, with a strong lean into turns.
+// ---------------------------------------------------------------------------
+export class Moto extends Vehicle {
+  constructor(scene, color, opts = {}) {
+    super(scene, 'moto', color, opts);
+    this.radius = 0.55; this.circleOff = 0.75; this.health = this.maxHealth = 70; this.camDist = 6.2; this.isMoto = true; this.lean = 0;
+  }
+  sync(dt, n) {
+    super.sync(dt, n);
+    const target = Math.max(-0.6, Math.min(0.6, this.angVel * this.forwardSpeed * 0.035));
+    this.lean += (target - this.lean) * Math.min(1, dt * 6);
+    this.model.body.rotation.z = this.lean; this.model.body.rotation.x = Math.max(-0.12, Math.min(0.12, this.pitch * 2));
+    this.model.rider.visible = this.role !== 'parked' || this.speed > 1;
+  }
+}
+export function createVehicle(scene, kind, color, opts = {}) { return kind === 'moto' ? new Moto(scene, color, opts) : new Vehicle(scene, kind, color, opts); }
 
 // ---------------------------------------------------------------------------
 // Helicopter: W/S nose down/up (fly forward/back), A/D yaw, Space climb,

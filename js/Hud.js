@@ -117,12 +117,12 @@ export class Hud {
   _drawMap(s) {
     const g = this.mctx, W = this.map.width, H = this.map.height, S = this.S, p = s.player;
     g.save(); g.clearRect(0, 0, W, H);
-    g.beginPath(); g.arc(W / 2, H / 2, W / 2 - 10, 0, Math.PI * 2); g.clip();
+    g.beginPath(); g.roundRect ? g.roundRect(0, 0, W, H, 16) : g.rect(0, 0, W, H); g.clip();
     g.fillStyle = '#1b6f8a'; g.fillRect(0, 0, W, H);
     g.translate(W / 2, H / 2); g.rotate(Math.PI + s.camYaw);
     const zoom = s.vehicle ? 0.75 : 1.1; g.scale(zoom, zoom);
     g.drawImage(this.base, -this.base.width / 2 - p.x / S, -this.base.height / 2 - p.z / S);
-    const R = (W / 2 - 18) / zoom;
+    const R = (Math.min(W, H) / 2 - 12) / zoom;
     const at = (x, z) => { let dx = (x - p.x) / S, dz = (z - p.z) / S; const L = Math.hypot(dx, dz); if (L > R) { dx *= R / L; dz *= R / L; } return [dx, dz]; };
     const dot = (x, z, col, r, edge) => { const [dx, dz] = edge ? at(x, z) : [(x - p.x) / S, (z - p.z) / S]; g.fillStyle = col; g.beginPath(); g.arc(dx, dz, r / zoom, 0, Math.PI * 2); g.fill(); };
     const icon = (x, z, col, ch) => { const [dx, dz] = at(x, z); g.save(); g.translate(dx, dz); g.rotate(-(Math.PI + s.camYaw)); g.fillStyle = col; g.beginPath(); g.arc(0, 0, 7 / zoom, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `bold ${10 / zoom}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 0, 0.5 / zoom); g.restore(); };
