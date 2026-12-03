@@ -131,7 +131,9 @@ export class PlayerController {
     const v = this.vehicle, c = v.control;
     c.throttle = Math.max(input.down('KeyW') || input.down('ArrowUp') ? 1 : 0, input.gpThrottle || 0, input.tThrottle || 0);
     c.brake = Math.max(input.down('KeyS') || input.down('ArrowDown') ? 1 : 0, input.gpBrake || 0, input.tBrake || 0);
-    c.steer = Math.max(-1, Math.min(1, input.axis('KeyA', 'KeyD')));
+    // steering: digital keys ramp in (no twitchy full-lock taps); analog input passes straight through
+    const raw = Math.max(-1, Math.min(1, input.axis('KeyA', 'KeyD'))), digital = Math.abs(raw) === 1 || raw === 0;
+    c.steer = digital ? c.steer + (raw - c.steer) * Math.min(1, dt * (raw === 0 ? 10 : 6)) : raw;
     c.handbrake = input.down('Space') || !!input.gpHandbrake;
     c.nitro = input.down('ShiftLeft') || input.down('ShiftRight') || !!input.gpNitro;
     this.aiming = input.rmb || !!input.gpAimCar;

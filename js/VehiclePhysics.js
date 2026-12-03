@@ -321,6 +321,9 @@ export class Vehicle {
     let grip = c.handbrake ? T.driftGrip : slidingNow ? T.slideGrip : T.grip;
     if (this.spinTimer > 0) grip = Math.min(grip, 1.2);
     if (offroad) grip *= 0.8;
+    // player assists: a bit more grip and traction control unless drifting on purpose
+    const assist = this.role === 'player' && !c.handbrake;
+    if (assist) { grip *= 1.12; if (slidingNow && c.throttle > 0) vF -= Math.sign(vF) * Math.min(Math.abs(vF), 2.5 * dt); }
     vS *= Math.exp(-grip * dt);
     this.sliding = Math.abs(vS);
     // --- Steering --------------------------------------------------------
@@ -331,6 +334,8 @@ export class Vehicle {
     if (slidingNow && !c.handbrake) target += -c.steer * 0.4; // counter-steer authority
     const resp = (this.spinTimer > 0 ? 1.5 : T.steerResponse) * dt;
     this.angVel += (target - this.angVel) * Math.min(1, resp);
+    // stability: stop a slide from turning into a spin when you let go of the stick
+    if (assist && slidingNow && Math.abs(c.steer) < 0.2) this.angVel *= Math.exp(-2.5 * dt);
     this.spinTimer = Math.max(0, this.spinTimer - dt);
     // --- Integrate -------------------------------------------------------
     this.vx = fx * vF + rx * vS; this.vz = fz * vF + rz * vS;
@@ -346,7 +351,8 @@ export class Vehicle {
         const vn = this.vx * hit.nx + this.vz * hit.nz;
         if (vn < 0) {
           // reflect normal component with low restitution; scrub some tangential speed
-          this.vx -= (1.35) * vn * hit.nx; this.vz -= (1.35) * vn * hit.nz; this.vx *= 0.9; this.vz *= 0.9;
+          const hard = -vn > 9, e = hard ? 1.3 : 1.06, keep = hard ? 0.88 : 0.985;
+          this.vx -= e * vn * hit.nx; this.vz -= e * vn * hit.nz; this.vx *= keep; this.vz *= keep;
           const offX = p.x - this.pos.x, offZ = p.z - this.pos.z; // spin from off-centre hits
           this.angVel += (offZ * hit.nx - offX * hit.nz) * vn * 0.05;
           if (-vn > 4) events.push({ type: 'crash', v: this, speed: -vn, x: p.x, z: p.z, static: true });

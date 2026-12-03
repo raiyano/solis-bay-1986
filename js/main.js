@@ -842,7 +842,7 @@ class Game {
     if (this.mode === 'story') this.story.update(raw);
     this.jobs.update(raw);
     this.interiors.update(raw);
-    this.life.update(dt); this.perf.update(dt);
+    this.life.update(dt); this.perf.update(dt); this._drift(dt);
     this._westside(dt, cinema);
     this._updateGps(raw);
     if (!cinema && !this.interiors.current) this.hud.district(this._district(focus.x, focus.z));
@@ -932,6 +932,7 @@ class Game {
       const near = Math.hypot(e.x - this.player.pos.x, e.z - this.player.pos.z) < 40;
       if (e.type === 'crash' && e.v === pv && pv.isMoto && e.speed > 11 && !this._thrown) { this._thrown = true; setTimeout(() => this._thrown = false, 800); const P = this.player; P.forceExit(); P.vel.set(-pv.fwdX * 3, -pv.fwdZ * 3); P.vy = 5; P.grounded = false; this.damagePlayer(Math.min(45, e.speed * 2.2), null); this.hud.toast('Thrown off the bike!', 1.6); }
       if (e.type === 'carHit' && pv && pv.isMoto && (e.a === pv || e.b === pv) && e.speed > 9 && (pv.speed > 6 || e.speed > 15) && !this._thrown) { this._thrown = true; setTimeout(() => this._thrown = false, 800); const P = this.player; P.forceExit(); P.vy = 6; P.grounded = false; this.damagePlayer(Math.min(45, e.speed * 2.5), null); this.hud.toast('Thrown off the bike!', 1.6); }
+      if (e.type === 'crash' && e.v === pv && e.speed > 5 && this._dr?.score > 0) { this._dr.score = 0; this._dr.t = 0; const d = $('drift'); d.classList.add('lost'); d.querySelector('b').textContent = 'CRASH'; setTimeout(() => d.classList.remove('show', 'lost'), 900); }
       if (e.type === 'crash' && e.v === pv) { shake = Math.max(shake, e.speed * 0.04); loud = Math.max(loud, e.speed / 8); if (e.speed > 8) this.fx.sparks(e.x, 0.8, e.z, 10); }
       if (e.type === 'carHit') {
         if (near && e.speed > 4) { loud = Math.max(loud, e.speed / 8); this.fx.sparks(e.x, 0.7, e.z, 6); }
@@ -1006,6 +1007,23 @@ class Game {
       if (this.ladder === 1 && this.gtao?.enabled) this.gtao.enabled = false;
       else if (this.ladder <= 2) { const sh = this.world.sun.shadow; if (sh.mapSize.x > 1024) { sh.mapSize.set(1024, 1024); sh.map?.dispose(); sh.map = null; } this.shadowEvery = 3; this.smaa.enabled = false; }
       else { const order = ['low', 'medium', 'high', 'ultra'], i = order.indexOf(this.settings.quality); if (i > 0) { this.settings.quality = order[i - 1]; store.set(SET_KEY, this.settings); const sel = $('setQuality'); if (sel) sel.value = this.settings.quality; this.resScale = 0.8; this.applySettings(); this.hud.toast(`Graphics set to ${this.settings.quality} to keep it smooth (change in Pause)`, 3); } }
+    }
+  }
+
+  // Drift scoring: hold a slide at speed to build points, cash them in when you straighten out.
+  _drift(dt) {
+    const v = this.player.vehicle, d = this._dr || (this._dr = { score: 0, t: 0, off: 0 }), el = $('drift');
+    const ok = v && v.role === 'player' && !v.isHeli && !v.isPlane && v.kind !== 'boat' && !v.isMoto && v.kind !== 'tank';
+    if (ok && v.sliding > 4.5 && v.speed > 10) {
+      d.score += v.sliding * v.speed * dt * 0.9; d.t += dt; d.off = 0;
+      if (d.t > 0.6) { el.classList.add('show'); el.classList.remove('lost'); el.querySelector('b').textContent = Math.floor(d.score).toLocaleString(); }
+    } else if (d.score > 0) {
+      d.off += dt;
+      if (d.off > 0.9 || !ok) {
+        const pay = d.t > 1 ? Math.floor(d.score / 8) : 0;
+        if (pay >= 10) { this.addCash(pay); this.hud.toast(`Drift +$${pay.toLocaleString()}`, 1.4); if (pay > 400) this.addRep(1); }
+        d.score = 0; d.t = 0; el.classList.remove('show');
+      }
     }
   }
 

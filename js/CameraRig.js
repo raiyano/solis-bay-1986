@@ -35,7 +35,7 @@ export class CameraRig {
       const sp = v.speed, fwdSign = v.forwardSpeed < -3 ? Math.PI : 0;
       if ((this.idle > 0.9 || v.isPlane) && sp > 2 && !aiming) { this.yaw = lerpAngle(this.yaw, v.heading + fwdSign, 1 - Math.exp(-dt * 3)); this.pitch += (0.2 - this.pitch) * (1 - Math.exp(-dt * 2)); }
       pivot.set(v.pos.x, v.y + 1.35, v.pos.z);
-      dist = (v.camDist || (aiming ? 5.5 : 7.4)) + sp * 0.045;
+      dist = ((v.camDist || (aiming ? 5.5 : 7.4)) + sp * 0.045) * (this.camera.aspect < 1 ? 1.22 : 1);
       targetFov = this.baseFov + Math.min(1, sp / 48) * 22 + (v.boosting ? 9 : 0) - this.aimBlend * 8;
       lerpK = 1 - Math.exp(-dt * 9);
       if (v.boosting) this.shake = Math.max(this.shake, 0.12);
